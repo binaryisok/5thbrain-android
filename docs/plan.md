@@ -149,3 +149,41 @@ shows the Worksheets form with the dark theme and Assessment selected.
 bordered answer card, save action and mic composer above the open keyboard.
 The debug build used the pinned live stack with a simulated upstream model.
 The journey also verified saving, card review, reopening and sign-out.
+
+## Visual design
+
+### Applied
+
+- The app root uses Compose MaterialTheme with semantic dark and light
+  schemes, type styles, shapes and a shared spacing scale generated from
+  [design tokens v1.0.0](https://github.com/binaryisok/website_frontend/blob/b2bfdb21da2a7094445a4d8f5a9987f0eeb59a3c/design-system/tokens.json).
+  Dark is the app default. Light is available to Compose callers only.
+  Inter and JetBrains Mono ship in the APK. Spacing and numeric styles
+  require explicit use. Token updates require refreshing the Kotlin files.
+- The five top tabs use a raised surface, secondary text for inactive
+  destinations and a primary label and underline for the selection.
+  Compact widths use small labels. Themed tests cover label bounds at
+  320 dp and the rendered dark tab colours.
+- Signed-in Tutor uses student bubbles, full-width answer cards with
+  17 sp Inter and 29 sp line height, and a raised composer that switches
+  between microphone and Send. Save, recording and playback use the existing
+  flows. Robolectric checks the reading style on a streamed answer.
+
+### Remaining
+
+- Library, saved sessions, flashcard creation and review, Learn and lesson
+  detail, Worksheets, assessments, question detail, answer grading, sign-in,
+  account and privacy still use their existing layouts. They inherit the theme
+  but need individual styling, including gutters, fields, button sizing,
+  subject chips, status colours, cards and empty or error states.
+- The Today dashboard, roadmap and mastery rings, PYQ search filters,
+  timed question palette, annotated answer review and large SRS review card
+  remain reference designs. Adaptive bottom navigation, rail and sidebar
+  are also outstanding. The current signed-in landing page is Worksheets.
+- Tutor still needs math rendering, tablet reading width, attachments,
+  suggestions, graph, similar-question, flashcard and feedback actions.
+  The separate voice screen with caption card, board, orb and call controls
+  remains open. The live run covered text only.
+- Remaining cross-screen work includes a light theme selector, light-mode
+  visual checks, consistent rounded icons, motion and reduced-motion states,
+  keyboard focus, large-font and TalkBack verification.
