@@ -6,9 +6,9 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.*
+import dev.fifthbrain.theme.Spacing
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.Flow
@@ -32,27 +32,37 @@ internal fun SessionLibrary(dao: SavedSessions, back: () -> Unit) {
     val sessions by remember(dao) { dao.observe() }.collectAsStateWithLifecycle(null)
     var selected by remember { mutableStateOf<String?>(null) }
     val current = sessions?.find { it.id == selected }
-    Column(Modifier.padding(20.dp)) {
+    Column(Modifier.padding(Spacing.s5), verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
         TextButton({ if (current == null) back() else selected = null }) {
             Text(if (current == null) "Back to library" else "All sessions")
         }
         Text("Saved sessions", style = MaterialTheme.typography.headlineMedium)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.s3)) {
             when {
                 sessions == null -> item { CircularProgressIndicator() }
-                current != null -> item { SelectionContainer { Text(current.transcript) } }
+                current != null ->
+                    item {
+                        StudyCard {
+                            SelectionContainer {
+                                Text(current.transcript, style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                    }
                 sessions.isNullOrEmpty() ->
-                    item { Text("Save a completed tutor chat to read it offline.") }
+                    item { EmptyCard("Save a completed tutor chat to read it offline.") }
                 else ->
                     items(sessions.orEmpty(), key = { it.id }) { session ->
-                        OutlinedCard(
-                            onClick = { selected = session.id },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(DateFormat.getDateTimeInstance().format(Date(session.saved)))
-                                Text(session.transcript.trim().take(120), maxLines = 2)
-                            }
+                        StudyCard({ selected = session.id }) {
+                            Text(
+                                DateFormat.getDateTimeInstance().format(Date(session.saved)),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                session.transcript.trim().take(120),
+                                maxLines = 2,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         }
                     }
             }
