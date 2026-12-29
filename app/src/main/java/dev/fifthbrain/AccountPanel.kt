@@ -53,6 +53,7 @@ internal fun AccountPanel(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
     var registering by remember { mutableStateOf(false) }
     var adult by remember { mutableStateOf(false) }
     var confirming by remember(current) { mutableStateOf(false) }
@@ -70,9 +71,16 @@ internal fun AccountPanel(
     fun request(block: suspend () -> Unit) {
         setBusy(true)
         message = ""
+        failed = false
         scope.launch {
             try {
-                attempt({ message = it }, block)
+                attempt(
+                    {
+                        message = it
+                        failed = true
+                    },
+                    block,
+                )
             } finally {
                 password = ""
                 setBusy(false)
@@ -133,9 +141,11 @@ internal fun AccountPanel(
                     password = ""
                     adult = false
                 },
+                Modifier.fillMaxWidth(),
                 enabled = !busy,
                 singleLine = true,
                 label = { Text("Server URL") },
+                shape = MaterialTheme.shapes.medium,
             )
             OutlinedTextField(
                 email,
@@ -143,9 +153,11 @@ internal fun AccountPanel(
                     email = it
                     adult = false
                 },
+                Modifier.fillMaxWidth(),
                 enabled = !busy,
                 singleLine = true,
                 label = { Text("Email") },
+                shape = MaterialTheme.shapes.medium,
             )
         } else {
             StudyCard {
@@ -196,6 +208,7 @@ internal fun AccountPanel(
                                     change(null)
                                     attempt({
                                         message = "Signed out locally. Server logout failed."
+                                        failed = true
                                     }) {
                                         current.session.call { logout(it) }
                                     }
@@ -227,14 +240,18 @@ internal fun AccountPanel(
             OutlinedTextField(
                 password,
                 { password = it },
+                Modifier.fillMaxWidth(),
                 enabled = !busy,
                 singleLine = true,
                 label = { Text("Password") },
+                shape = MaterialTheme.shapes.medium,
                 visualTransformation = PasswordVisualTransformation(),
             )
         }
         if (current != null && confirming) {
             Button(
+                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                shape = MaterialTheme.shapes.medium,
                 enabled = !busy && password.isNotEmpty(),
                 onClick = {
                     request {
@@ -256,8 +273,15 @@ internal fun AccountPanel(
                 Text("Cancel")
             }
         }
-        if (busy) LinearProgressIndicator()
-        if (message.isNotEmpty()) Text(message)
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (message.isNotEmpty())
+            Text(
+                message,
+                color =
+                    if (failed) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         if (current == null && !registering) {
             if (
                 blocked != null &&
@@ -265,6 +289,8 @@ internal fun AccountPanel(
                     blocked.deadline?.isAfter(Instant.now()) != false
             ) {
                 Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                    shape = MaterialTheme.shapes.medium,
                     enabled = ready,
                     onClick = {
                         request {
@@ -277,6 +303,8 @@ internal fun AccountPanel(
                 }
             }
             Button(
+                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                shape = MaterialTheme.shapes.medium,
                 enabled = ready,
                 onClick = {
                     request {
@@ -309,19 +337,27 @@ internal fun AccountPanel(
                 Text("Export data")
             }
         }
-        Text("Privacy and retention", style = MaterialTheme.typography.titleLarge)
-        Text(
-            "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time."
-        )
-        Text(
-            "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account."
-        )
+        StudyCard {
+            Text("Privacy and retention", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (registering) {
             Row {
                 Checkbox(adult, { adult = it }, enabled = !busy)
                 Text("I confirm I am 18 or older.", Modifier.padding(top = Spacing.s3))
             }
             Button(
+                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                shape = MaterialTheme.shapes.medium,
                 enabled = ready && adult,
                 onClick = {
                     request {

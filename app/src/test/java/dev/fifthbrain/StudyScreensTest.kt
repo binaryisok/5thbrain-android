@@ -1,11 +1,16 @@
 package dev.fifthbrain
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import dev.fifthbrain.theme.DarkColors
 import dev.fifthbrain.theme.StudyTheme
+import dev.fifthbrain.theme.StudyType
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import java.util.UUID
@@ -150,5 +155,63 @@ class StudyScreensTest {
         release.complete(Unit)
         ui.waitUntil(5000) { !busy }
         ui.onNodeWithText("Signed out locally.", substring = true).assertExists()
+    }
+
+    private fun style(text: String, substring: Boolean = false): TextStyle {
+        val layouts = mutableListOf<TextLayoutResult>()
+        ui.onNodeWithText(text, substring).performSemanticsAction(
+            SemanticsActions.GetTextLayoutResult
+        ) {
+            it(layouts)
+        }
+        return layouts.single().layoutInput.style
+    }
+
+    @Test
+    fun signedOutAccountValidatesServerAndShowsErrorsInTheErrorColour() {
+        val privacy = Privacy(ApplicationProvider.getApplicationContext(), db)
+        var busy by mutableStateOf(false)
+        ui.setContent {
+            StudyTheme { AccountPanel(http, db, null, privacy, busy, { busy = it }) {} }
+        }
+        ui.onNodeWithText("Server URL").assertTextContains(BuildConfig.API_BASE_URL)
+        val signIn = ui.onNodeWithText("Sign in")
+        signIn.assertIsNotEnabled()
+        ui.onNodeWithText("Email").performTextInput("a@example.org")
+        ui.onNodeWithText("Password").performTextInput(UUID.randomUUID().toString())
+        signIn.assertIsEnabled()
+        ui.onNodeWithText("Server URL").performTextReplacement("http://example.org")
+        ui.onNodeWithText("Password").performTextInput(UUID.randomUUID().toString())
+        signIn.assertIsNotEnabled()
+        ui.onNodeWithText("Server URL").performTextReplacement(origin)
+        ui.onNodeWithText("Password").performTextInput(UUID.randomUUID().toString())
+        release.complete(Unit)
+        signIn.performScrollTo().performClick()
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText("Check the server", substring = true)
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        val error = style("Check the server", substring = true)
+        Assert.assertEquals(DarkColors.error, error.color)
+        Assert.assertEquals(StudyType.typography.bodyMedium.fontSize, error.fontSize)
+        Assert.assertEquals(
+            StudyType.typography.titleMedium.fontSize,
+            style("Privacy and retention").fontSize,
+        )
+    }
+
+    @Test
+    fun signedInIdentityUsesTheTypeScale() {
+        val privacy = Privacy(ApplicationProvider.getApplicationContext(), db)
+        ui.setContent { StudyTheme { AccountPanel(http, db, account, privacy, false, {}) {} } }
+        Assert.assertEquals(
+            StudyType.typography.titleMedium.fontSize,
+            style(account.email).fontSize,
+        )
+        Assert.assertEquals(DarkColors.secondary, style("Signed in as").color)
+        Assert.assertEquals(StudyType.typography.bodyLarge.fontSize, style(origin).fontSize)
+        ui.onNodeWithText("Export data").assertIsEnabled()
+        ui.onNodeWithText("Delete account").performScrollTo().assertIsEnabled()
     }
 }
