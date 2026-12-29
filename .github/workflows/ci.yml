@@ -87,7 +87,7 @@ jobs:
           trap 'rm -f "$RELEASE_STORE"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RELEASE_STORE"
           unset KEYSTORE_BASE64
-          ./gradlew --no-daemon :app:assembleRelease
+          ./gradlew --no-daemon -PreleaseJourney :app:assembleRelease :app:assembleReleaseAndroidTest
           cp app/build/outputs/apk/release/app-release.apk fifthbrain-release.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs fifthbrain-release.apk
       - uses: actions/upload-artifact@v4
@@ -96,7 +96,18 @@ jobs:
           path: fifthbrain-release.apk
           if-no-files-found: error
       - run: sudo chmod 666 /dev/kvm
+      - if: vars.API_BASE_URL == ''
+        run: python3 -m pip install aiohttp==3.13.3
       - uses: reactivecircus/android-emulator-runner@v2
+        if: vars.API_BASE_URL == ''
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: tools/release-journey.sh fixture
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: vars.API_BASE_URL != ''
         with:
           api-level: 35
           arch: x86_64

@@ -82,3 +82,8 @@ generation time. Emulator timing is too noisy for release budget decisions.
   no emulator or system image and the box has no KVM.
 - Room schema 6 adds explicitly saved tutor text alongside device-local cards.
   Sign-out clears both. The same open database can accept new data afterward.
+- First signed release job passed install and process launch on API 35.
+  Release instrumentation exercises registration, sign-in and chat with a
+  loopback fixture. The stack mode requires a running service. SQLCipher
+  instrumentation checks repeated logout, offline grading, new saves and reopen.
+  The ten-launch cold-start benchmark remains enabled.

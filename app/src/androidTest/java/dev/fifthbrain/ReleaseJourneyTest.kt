@@ -1,0 +1,91 @@
+package dev.fifthbrain
+
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.util.UUID
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class ReleaseJourneyTest {
+    @get:Rule val ui = createAndroidComposeRule<MainActivity>()
+
+    private fun await(label: String, substring: Boolean = false) {
+        ui.waitUntil(60000) {
+            ui.onAllNodesWithText(label, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun tap(label: String) {
+        ui.onNodeWithText(label).performScrollTo().assertIsEnabled().performClick()
+    }
+
+    @Test
+    fun registerSignInChatSaveAndClear() {
+        val mode = InstrumentationRegistry.getArguments().getString("journey")
+        assumeTrue(mode == "fixture" || mode == "stack")
+        val email = "android-${UUID.randomUUID()}@example.org"
+        val password = "Aa9!" + UUID.randomUUID()
+        await("JEE study")
+        tap("Account")
+        ui.onNodeWithText("Server URL").assertTextContains(BuildConfig.API_BASE_URL)
+        ui.onNodeWithText("Email").performTextInput(email)
+        ui.onNodeWithText("Password").performTextInput(password)
+        tap("Create account")
+        ui.onNodeWithText("Register").assertIsNotEnabled()
+        ui.onNodeWithText("I confirm I am 18 or older.").assertExists()
+        ui.onNode(isToggleable()).performScrollTo().performClick()
+        tap("Register")
+        await("Registration submitted. Sign in to continue.")
+        ui.onNodeWithText("Password").performTextInput(password)
+        tap("Sign in")
+        await("Answer grading")
+        tap("Tutor")
+        ui.onNodeWithText("Ask a question").performTextInput("What is two plus two?")
+        tap("Send")
+        await("Save session")
+        val exchange = ui.onNodeWithText("What is two plus two?", substring = true)
+        exchange.assert(
+            SemanticsMatcher("nonempty tutor response") { node ->
+                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].any {
+                    it.text.substringAfter("What is two plus two?", "").isNotBlank()
+                }
+            }
+        )
+        if (mode == "fixture") await("Four", true)
+        tap("Save session")
+        await("Session saved")
+        tap("Library")
+        ui.onNodeWithText("Question").performTextInput("Force")
+        ui.onNodeWithText("Answer").performTextInput("ma")
+        tap("Save card")
+        await("Review cards")
+        tap("Review cards")
+        tap("Reveal answer")
+        ui.onNodeWithText("ma").assertExists()
+        tap("Good")
+        await("All caught up")
+        ui.onNodeWithText("Back to library").performClick()
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Saved sessions"))
+        tap("Saved sessions")
+        await("What is two plus two?", true)
+        ui.onNodeWithText("What is two plus two?", substring = true).performClick()
+        await("All sessions")
+        if (mode == "fixture") await("Four", true)
+        tap("Account")
+        tap("Sign out")
+        await("Sign in")
+        ui.waitUntil(10000) {
+            ui.onAllNodes(hasText("Library") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+        tap("Library")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Saved sessions"))
+        await("Add your first card to study offline.")
+        tap("Saved sessions")
+        await("Save a completed tutor chat to read it offline.")
+    }
+}
