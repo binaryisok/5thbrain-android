@@ -12,20 +12,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.Spacing
 
-/** A static card. Pass [border] to outline it, for example in the error colour. */
+/**
+ * A static card, drawn as the design-system Card (audit A-16): elevation 1, which in both schemes
+ * is surface with a 1 dp border, and the md shape. Pass [border] to outline it in another colour,
+ * for example the error colour.
+ */
 @Composable
-internal fun StudyCard(border: BorderStroke? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun StudyCard(
+    border: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Surface(
         Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
         border = border,
     ) {
         StudyCardBody(content)
     }
 }
 
-/** A tappable card for list rows, such as a previous topic. */
+/** A tappable card for list rows, such as a saved session, with the same level 1 style. */
 @Composable
 internal fun StudyCard(
     onClick: () -> Unit,
@@ -36,8 +43,9 @@ internal fun StudyCard(
         onClick,
         Modifier.fillMaxWidth(),
         enabled = enabled,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         StudyCardBody(content)
     }

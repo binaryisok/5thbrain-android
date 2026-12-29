@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Cards on Worksheets, Answer grading, saved sessions and the review
+  summary now use the outlined card style of the other screens.
+- Sign-in: the email field opens the email keyboard, the password has a
+  show/hide button and the keyboard's Done key signs in (or registers, or
+  confirms deletion). Password managers can fill both fields.
+- An account scheduled for deletion shows its notice, restore deadline and
+  a full-width Export data button on one red-outlined card at the top.
 - Library and Learn match the reference designs. Library is titled
   "Library" and uses outlined cards: worksheet topics show as a two-column
   grid, saved chats open from a full row, and each saved card says when it

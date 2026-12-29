@@ -107,14 +107,18 @@ class GradingThemeTest {
             ui.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty()
         }
 
-    /** A full-width control on a StudyCard spans the 20 dp gutter plus the 16 dp card padding. */
+    /**
+     * A full-width control on a StudyCard spans the 20 dp gutter plus the 16 dp card padding, on a
+     * level 1 card whose 1 dp border is the pixel column at x = 20 (audit A-16).
+     */
     private fun assertFullWidthOnCard(label: String) {
         val b = bounds(label)
         assertEquals(label, 36f, b.left, 0.5f)
         assertEquals(label, 400f - 36f, b.right, 0.5f)
         val y = b.center.y.toInt()
         val pixels = bitmap()
-        assertEquals(label, DarkColors.surface2.toArgb(), pixels.getPixel(28, y))
+        assertEquals(label, DarkColors.surface.toArgb(), pixels.getPixel(28, y))
+        assertEquals(label, DarkColors.border.toArgb(), pixels.getPixel(20, y))
         assertEquals(label, DarkColors.bg.toArgb(), pixels.getPixel(10, y))
     }
 
@@ -170,7 +174,7 @@ class GradingThemeTest {
         // Outlined: the fill is the card surface, not primary.
         val b = bounds("Retry submission")
         assertEquals(
-            DarkColors.surface2.toArgb(),
+            DarkColors.surface.toArgb(),
             bitmap().getPixel(b.left.toInt() + 12, b.center.y.toInt()),
         )
     }

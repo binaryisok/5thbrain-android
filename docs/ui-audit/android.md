@@ -39,7 +39,10 @@ student about what is due and whether grading failed, followed by A-04.
 The Tutor followed: A-08 first, because raw error codes and a dead failed
 turn mislead the student, then A-07 and A-09. The parts of A-07 and A-08
 that need frames the active tutor socket does not have were split out as
-A-37 and A-36. A
+A-37 and A-36. The S2 defects still open after that (A-01, A-02, A-03,
+A-10, A-34) each need a new screen, route or renderer rather than a fix to
+an existing one, so A-16 came next as the last S2 fix to existing screens,
+followed by the S3 account-flow defects A-31 and A-33. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -73,7 +76,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-13 | S3 | Tutor | Recording shows no level, timer or limit | Open |
 | A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Open |
 | A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Open |
-| A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Open |
+| A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Fixed |
 | A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Open |
 | A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Open |
 | A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) | Open |
@@ -88,9 +91,9 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card | Fixed |
 | A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle | Fixed |
 | A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text | Fixed |
-| A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal | Open |
+| A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal | Fixed |
 | A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour | Fixed |
-| A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Open |
+| A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Fixed |
 | A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader | Open |
 | A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture | Open |
 | A-36 | S2 | Tutor (J2-02) | No Stop while a reply streams (blocked: tutor socket v1 has no interrupt frame) | Open |
@@ -310,6 +313,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   dark background the card edges are low contrast. `docs/plan.md` describes
   the current values, so the plan and the design system disagree. Decide
   which wins and update `ScreenTokensTest` with it.
+- **Status:** Fixed. The design system wins. Both `StudyCard` overloads draw `surface` with a 1 dp `border` (`outlineVariant`) and the `md` (10 dp) shape, the same as the level 1 cards in Library, Learn and Account, so Worksheets, Answer grading, saved sessions, the review completion card and the signed-out prompts now match the reference. A caller can still pass another border colour. The 20 dp gutter on those screens stays (A-17). `app/src/test/java/dev/fifthbrain/StudyCardTest.kt` samples the fill, border, gutter and md corner of the static, tappable and empty cards in both schemes; `ScreenTokensTest` and `GradingThemeTest` now expect the surface fill and border column, and the screenshot goldens were re-recorded.
 
 ### A-17 · Gutter and card spacing
 
@@ -518,6 +522,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   password autofill, a show/hide toggle and an IME Done action that submits.
 - **Actual:** Both fields use the default text keyboard with no content
   type, and the password has no reveal toggle or IME action.
+- **Status:** Fixed. `EmailField` and `PasswordField` (`AccountFields.kt`) replace the plain fields. Email opens the email keyboard without autocorrect and with Next. The password opens the password keyboard with Done, has a 48 dp Show password / Hide password toggle that resets when the field is cleared, and Done runs the form's primary action (Sign in, Register or Confirm deletion) only when that action is enabled. Both fields register email and password nodes with the platform autofill service through the Compose 1.7 autofill tree, since Compose 1.7 has no semantic autofill. `app/src/test/java/dev/fifthbrain/AccountInputTest.kt` checks the editor input types and IME actions, the autofill nodes and fills, the reveal toggle, and that Done signs in or registers only when ready. Autofill with a real password manager on a device is not checked.
 
 ### A-32 · "Signed in as" label colour
 
@@ -540,6 +545,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   full-width Export data button.
 - **Actual:** Plain text in the default style and a default-shape
   outlined button. Already listed in `docs/plan.md`.
+- **Status:** Fixed. `DeletionNotice` (`AccountFields.kt`) puts "Account scheduled for deletion" in `error` title medium, the grace period, the restore deadline and the export note on one card outlined in `error` at the top of the signed-out Account, with a full-width 48 dp outlined Export data button in the `md` shape. The button stays disabled until the email and password fields under the card are filled, and the old export text and button below the form are gone. `app/src/test/java/dev/fifthbrain/AccountInputTest.kt` checks the title colour, the single full-width button above the fields, the error border pixels and the enabled state.
 
 ## Learn
 

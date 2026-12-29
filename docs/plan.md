@@ -249,7 +249,8 @@ the website_backend platform smoke test, which was not run here.
   error codes and offline connections read as plain text with a muted
   request reference. TutorStatesTest checks these states.
 - Worksheets and the signed-out Account place content on StudyCard
-  surfaces (surface2, large 14 dp shape, 16 dp padding) inside a 20 dp page
+  surfaces (level 1: surface, 1 dp border, md 10 dp shape, 16 dp padding)
+  inside a 20 dp page
   gutter on the background colour. Fields and primary buttons use the medium
   10 dp shape, and full-width buttons are at least 48 dp tall. Headings,
   titles, labels and body text come from the type scale. Errors use the error
@@ -273,7 +274,11 @@ the website_backend platform smoke test, which was not run here.
   action are not shown. The privacy card uses the same level 1 card. Signed out, the
   server URL, email and password fields are full width with the medium shape.
   Sign in stays disabled until the server is HTTPS (or the build default) and
-  both credentials are present. Sign in, Restore, Register and Confirm
+  both credentials are present. Email uses the email keyboard with Next, the
+  password uses the password keyboard with a Show password toggle and Done,
+  which submits when the form is ready, and both are offered to autofill.
+  A scheduled deletion shows a card outlined in the error colour at the top
+  with the restore deadline and a full-width Export data button. Sign in, Restore, Register and Confirm
   deletion are full-width 48 dp buttons. A progress bar shows while a request
   runs. Failures use the error colour and other notices use secondary text.
   The privacy and retention notes sit on a card in muted body text.
@@ -385,17 +390,17 @@ the website_backend platform smoke test, which was not run here.
 
 - Not themed yet, using their earlier layouts with only the inherited
   Material colours, type and shapes: the Worksheets and Answer grading switch
-  (plain text buttons), the Tutor "Sign in to chat" button and the
-  blocked-account notices with their Export data button. Lesson detail
+  (plain text buttons) and the Tutor "Sign in to chat" button. Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
   used anywhere.
 - Light mode token assertions exist only for signed-in Account. Every
   screen is covered in both schemes by the screenshot suite below, which
   detects drift but does not check renders against the design tokens.
-- Library and Learn use level 1 cards and a 16 dp gutter; Worksheets,
-  signed-out Account and saved sessions still use StudyCard (surface2, lg
-  shape, no border) in a 20 dp gutter (A-16, A-17). Light mode is not
-  checked on Library or Learn.
+- Every card is a level 1 card (surface, 1 dp border, md shape) now that
+  StudyCard matches the design-system Card (A-16). Library, Learn and
+  signed-in Account use a 16 dp gutter; Worksheets, Answer grading,
+  signed-out Account and saved sessions keep a 20 dp gutter and 16 dp card
+  gap (A-17). Light mode is not checked on Library or Learn.
 - No emulator run has captured the restyled Worksheets, Account, Library,
   Learn or saved sessions screens. The evidence PNGs show the earlier design
   pass.
@@ -425,6 +430,11 @@ the website_backend platform smoke test, which was not run here.
   Account restyle and covered by `AccountThemeTest`. A-08 (Tutor failed
   turns and raw error codes), A-07 (composer underline and label) and A-09
   (blank empty conversation) are fixed and covered by `TutorStatesTest`.
-  Stop and the camera button were split out as A-36 and A-37, which are
+  A-16 (StudyCard off the Card spec) is fixed and covered by
+  `StudyCardTest`. A-31 (sign-in keyboards, autofill, password reveal and
+  IME Done) and A-33 (scheduled-deletion notice layout) are fixed and
+  covered by `AccountInputTest`. These three are client-only and change no
+  request, so they cannot affect the website_backend platform smoke test,
+  which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  24 stay open, and the test checks that each fixed entry names its test.
+  21 stay open, and the test checks that each fixed entry names its test.

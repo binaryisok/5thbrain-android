@@ -11,7 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import dev.fifthbrain.theme.Spacing
 import io.ktor.client.HttpClient
 import java.net.URI
@@ -113,17 +112,45 @@ internal fun AccountPanel(
                 }
         }
 
+    fun signIn() = request {
+        val login = privacy.login(api, origin, email.trim(), password) ?: return@request
+        val session = Session(api, login)
+        val me = session.call { me(it) }
+        change(StudyAccount(session, "$origin|${me.id}", db.worksheets(), me.email))
+    }
+
+    fun register() = request {
+        registerAdult(api, email.trim(), password, adult)
+        registering = false
+        adult = false
+        message = "Registration submitted. Sign in to continue."
+    }
+
+    fun confirmDeletion(account: StudyAccount) = request {
+        server = origin
+        email = account.email
+        privacy.delete(account, api, password) { change(null) }
+    }
+
+    // The IME Done action on the password runs the form's primary action when it is enabled.
+    fun submit(): Boolean {
+        val enabled =
+            when {
+                current != null -> confirming && !busy && password.isNotEmpty()
+                registering -> ready && adult
+                else -> ready
+            }
+        if (!enabled) return false
+        when {
+            current != null -> confirmDeletion(current)
+            registering -> register()
+            else -> signIn()
+        }
+        return true
+    }
+
     val passwordField: @Composable () -> Unit = {
-        OutlinedTextField(
-            password,
-            { password = it },
-            Modifier.fillMaxWidth(),
-            enabled = !busy,
-            singleLine = true,
-            label = { Text("Password") },
-            shape = MaterialTheme.shapes.medium,
-            visualTransformation = PasswordVisualTransformation(),
-        )
+        PasswordField(password, { password = it }, enabled = !busy, submit = ::submit)
     }
 
     Column(
@@ -132,19 +159,18 @@ internal fun AccountPanel(
         verticalArrangement = Arrangement.spacedBy(if (current != null) Spacing.s6 else Spacing.s3),
     ) {
         if (current == null) Text("Study account", style = MaterialTheme.typography.headlineMedium)
-        if (blocked != null) {
-            Text(
-                "Account scheduled for deletion. Sign-in is blocked during the $GRACE_DAYS-day grace period."
-            )
-            Text(
+        if (blocked != null)
+            DeletionNotice(
                 when {
                     blocked.closed -> "The restore window has closed."
                     blocked.deadline != null -> "Restore before ${blocked.deadline.display()}."
                     else ->
                         "Enter your credentials and check the deadline to see the exact restore date."
-                }
-            )
-        }
+                },
+                exportEnabled = ready,
+            ) {
+                export.launch("account.json")
+            }
         if (current == null) {
             Text(
                 if (origin.startsWith("http://"))
@@ -164,17 +190,13 @@ internal fun AccountPanel(
                 label = { Text("Server URL") },
                 shape = MaterialTheme.shapes.medium,
             )
-            OutlinedTextField(
+            EmailField(
                 email,
                 {
                     email = it
                     adult = false
                 },
-                Modifier.fillMaxWidth(),
                 enabled = !busy,
-                singleLine = true,
-                label = { Text("Email") },
-                shape = MaterialTheme.shapes.medium,
             )
         } else {
             AccountIdentity(current.email, origin)
@@ -226,13 +248,7 @@ internal fun AccountPanel(
                                     contentColor = MaterialTheme.colorScheme.onError,
                                 ),
                             enabled = !busy && password.isNotEmpty(),
-                            onClick = {
-                                request {
-                                    server = origin
-                                    email = current.email
-                                    privacy.delete(current, api, password) { change(null) }
-                                }
-                            },
+                            onClick = { confirmDeletion(current) },
                         ) {
                             Text("Confirm deletion")
                         }
@@ -285,15 +301,7 @@ internal fun AccountPanel(
                 modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
                 shape = MaterialTheme.shapes.medium,
                 enabled = ready,
-                onClick = {
-                    request {
-                        val login =
-                            privacy.login(api, origin, email.trim(), password) ?: return@request
-                        val session = Session(api, login)
-                        val me = session.call { me(it) }
-                        change(StudyAccount(session, "$origin|${me.id}", db.worksheets(), me.email))
-                    }
-                },
+                onClick = ::signIn,
             ) {
                 Text(if (blocked == null) "Sign in" else "Check deadline or sign in")
             }
@@ -330,14 +338,7 @@ internal fun AccountPanel(
                 modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
                 shape = MaterialTheme.shapes.medium,
                 enabled = ready && adult,
-                onClick = {
-                    request {
-                        registerAdult(api, email.trim(), password, adult)
-                        registering = false
-                        adult = false
-                        message = "Registration submitted. Sign in to continue."
-                    }
-                },
+                onClick = ::register,
             ) {
                 Text("Register")
             }
@@ -350,14 +351,6 @@ internal fun AccountPanel(
                 },
             ) {
                 Text("Back to sign in")
-            }
-        }
-        if (blocked != null) {
-            Text(
-                "Your data is available for export until permanent deletion. Save the file somewhere private."
-            )
-            OutlinedButton(enabled = ready, onClick = { export.launch("account.json") }) {
-                Text("Export data")
             }
         }
         AccountCard {
