@@ -103,9 +103,10 @@ class ReleaseJourneyTest {
         tap("Save card")
         await("Review cards")
         tap("Review cards")
-        tap("Reveal answer")
+        // Review buttons are pinned to the bottom of the screen, outside any scroll container.
+        ui.onNodeWithText("Reveal answer").assertIsEnabled().performClick()
         ui.onNodeWithText("ma").assertExists()
-        tap("Good")
+        ui.onNodeWithText("Good").assertIsEnabled().performClick()
         await("All caught up")
         ui.onNodeWithText("Back to library").performClick()
         ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Saved sessions"))
