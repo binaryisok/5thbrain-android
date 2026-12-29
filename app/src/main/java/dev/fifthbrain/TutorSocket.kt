@@ -14,7 +14,7 @@ import kotlinx.serialization.json.*
 
 @Serializable
 @SerialName("auth")
-class Auth(val access_token: String, val conversation_id: String, val last_event_id: Int? = null) :
+class Auth(val access_token: String, val conversation_id: String, val last_event_id: Long? = null) :
     ClientFrame
 
 @Serializable
@@ -47,35 +47,35 @@ class TutorError(
 
 @Serializable
 sealed interface Event : Reply {
-    val event_id: Int
+    val event_id: Long
     val client_message_id: String
 }
 
 @Serializable
 @SerialName("delta")
-class Delta(override val event_id: Int, override val client_message_id: String, val data: String) :
+class Delta(override val event_id: Long, override val client_message_id: String, val data: String) :
     Event
 
 @Serializable
 @SerialName("transcript")
 class Transcript(
-    override val event_id: Int,
+    override val event_id: Long,
     override val client_message_id: String,
     val data: String,
 ) : Event
 
 @Serializable
 @SerialName("audio")
-class Audio(override val event_id: Int, override val client_message_id: String, val data: String) :
+class Audio(override val event_id: Long, override val client_message_id: String, val data: String) :
     Event
 
 @Serializable
 @SerialName("done")
-class Done(override val event_id: Int, override val client_message_id: String) : Event
+class Done(override val event_id: Long, override val client_message_id: String) : Event
 
 @Serializable
 @SerialName("failed")
-class Failed(override val event_id: Int, override val client_message_id: String) : Event
+class Failed(override val event_id: Long, override val client_message_id: String) : Event
 
 fun interface TutorConnection {
     suspend fun stream(questions: ReceiveChannel<Question>, emit: (Reply) -> Unit)
@@ -84,7 +84,7 @@ fun interface TutorConnection {
 private class Expired : Exception()
 
 class TutorSocket(val conversation: String = UUID.randomUUID().toString()) {
-    private var cursor: Int? = null
+    private var cursor: Long? = null
     private var pending: Question? = null
 
     fun connection(http: HttpClient, session: Session) = TutorConnection { questions, emit ->
@@ -134,7 +134,9 @@ class TutorSocket(val conversation: String = UUID.randomUUID().toString()) {
                         return@onReceiveCatching
                     }
                     when (val reply = parse(frame)) {
-                        is Ready -> error("Unexpected ready")
+                        is Ready,
+                        is VoiceChunk,
+                        is FinalText -> error("Unexpected ready")
                         Drain -> draining = true
                         is TutorError -> {
                             if (reply.code == "BUSY" && !draining) {
@@ -146,7 +148,7 @@ class TutorSocket(val conversation: String = UUID.randomUUID().toString()) {
                             }
                         }
                         is Event -> {
-                            if (reply.event_id > (cursor ?: 0)) {
+                            if (reply.event_id > (cursor ?: 0L)) {
                                 emit(reply)
                                 cursor = reply.event_id
                             }

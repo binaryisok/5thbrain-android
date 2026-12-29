@@ -27,6 +27,44 @@ class CardTest {
 @Config(sdk = [34])
 class LibraryTest {
     @Test
+    fun catalogueReadsThroughCacheAndInvalidatesReviews() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var requests = 0
+        val http =
+            HttpClient(
+                MockEngine { request ->
+                    requests++
+                    assertEquals("/v1/flashcards/due", request.url.encodedPath)
+                    if (requests > 1) throw java.io.IOException()
+                    respond("""{"items":[],"page":{"has_more":false}}""")
+                }
+            )
+        http.use {
+            val client = StudyClient(http, "https://example.invalid", UUID.randomUUID().toString())
+            StudyDatabase.open(context, "v2.db").withDatabase {
+                val remote = Remote(client, "one", it.worksheets())
+                remote.read("Due//", false, {}) { listDueCards() }
+            }
+            StudyDatabase.open(context, "v2.db").withDatabase {
+                val cache = it.worksheets()
+                val remote = Remote(client, "one", cache)
+                var shown = 0
+                remote.read("Due//", false, { shown++ }) { listDueCards() }
+                assertEquals(1, requests)
+                assertNull(cache.snapshot("two", "Due//"))
+                assertTrue(
+                    runCatching { remote.read("Due//", true, { shown++ }) { listDueCards() } }
+                        .isFailure
+                )
+                assertEquals(2, shown)
+                assertNotNull(cache.snapshot("one", "Due//"))
+                cache.invalidateCards("one")
+                assertNull(cache.snapshot("one", "Due//"))
+            }
+        }
+    }
+
+    @Test
     fun gradingRecoversAfterReopen() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val id = UUID.randomUUID().toString()

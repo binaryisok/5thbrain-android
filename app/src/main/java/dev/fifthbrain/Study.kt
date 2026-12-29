@@ -15,8 +15,9 @@ import io.ktor.client.plugins.*
 import io.ktor.client.plugins.websocket.*
 import java.net.URI
 import kotlinx.coroutines.*
+import kotlinx.serialization.json.jsonPrimitive
 
-private enum class Page {
+enum class Page {
     Library,
     Learn,
     Assessment,
@@ -36,6 +37,7 @@ fun Study(db: StudyDatabase) {
     }
     DisposableEffect(http) { onDispose { http.close() } }
     var page by remember { mutableStateOf(Page.Library) }
+    var remote by remember { mutableStateOf<Remote?>(null) }
     var account by remember { mutableStateOf<StudyAccount?>(null) }
     var tutorDraft by remember { mutableStateOf("") }
     fun explain(prompt: String) {
@@ -57,83 +59,100 @@ fun Study(db: StudyDatabase) {
             }
         }
         val current = account
-        when (page) {
-            Page.Library -> Library(db.cards(), current, ::explain)
-            Page.Account ->
-                AccountPanel(http, db, current) {
-                    account = it
-                    topic = ""
-                    if (it != null) page = Page.Assessment
+        val connected = remote
+        if (connected != null)
+            key(connected, page) {
+                RemoteStudy(page, connected) {
+                    remote = null
+                    page = Page.Library
                 }
-            Page.Tutor ->
-                if (current == null)
-                    Button({ page = Page.Account }, Modifier.padding(20.dp)) {
-                        Text("Sign in to chat")
+            }
+        else
+            when (page) {
+                Page.Library -> Library(db.cards(), current, ::explain)
+                Page.Account ->
+                    AccountPanel(
+                        http,
+                        db,
+                        current,
+                        {
+                            remote = it
+                            page = Page.Learn
+                        },
+                    ) {
+                        account = it
+                        topic = ""
+                        if (it != null) page = Page.Assessment
                     }
-                else
-                    Tutor(
-                        remember(current) { TutorSocket().connection(http, current.session) },
-                        tutorDraft,
-                    )
-            else ->
-                if (current == null) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Sign in to request worksheets and track your topics.")
-                        Button({ page = Page.Account }) { Text("Sign in") }
-                    }
-                } else
-                    key(current) {
-                        val rows by
-                            remember { current.cache.observe(current.owner) }
-                                .collectAsStateWithLifecycle(emptyList())
-                        if (page == Page.Learn) {
-                            LazyColumn(contentPadding = PaddingValues(20.dp)) {
-                                item {
-                                    Text(
-                                        "Study topics",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                    )
-                                    Text(
-                                        "Ask for a lesson or choose a previous topic for more practice."
-                                    )
-                                    OutlinedTextField(
-                                        topic,
-                                        { if (it.length <= 160) topic = it },
-                                        label = { Text("Topic") },
-                                    )
-                                    Button(
-                                        enabled = topic.isNotBlank(),
-                                        onClick = {
-                                            explain(
-                                                "Teach me $topic for JEE with a worked example and a practice question."
-                                            )
-                                        },
-                                    ) {
-                                        Text("Draft tutor question")
+                Page.Tutor ->
+                    if (current == null)
+                        Button({ page = Page.Account }, Modifier.padding(20.dp)) {
+                            Text("Sign in to chat")
+                        }
+                    else
+                        Tutor(
+                            remember(current) { TutorSocket().connection(http, current.session) },
+                            tutorDraft,
+                        )
+                else ->
+                    if (current == null) {
+                        Column(Modifier.padding(20.dp)) {
+                            Text("Sign in to request worksheets and track your topics.")
+                            Button({ page = Page.Account }) { Text("Sign in") }
+                        }
+                    } else
+                        key(current) {
+                            val rows by
+                                remember { current.cache.observe(current.owner) }
+                                    .collectAsStateWithLifecycle(emptyList())
+                            if (page == Page.Learn) {
+                                LazyColumn(contentPadding = PaddingValues(20.dp)) {
+                                    item {
+                                        Text(
+                                            "Study topics",
+                                            style = MaterialTheme.typography.headlineMedium,
+                                        )
+                                        Text(
+                                            "Ask for a lesson or choose a previous topic for more practice."
+                                        )
+                                        OutlinedTextField(
+                                            topic,
+                                            { if (it.length <= 160) topic = it },
+                                            label = { Text("Topic") },
+                                        )
+                                        Button(
+                                            enabled = topic.isNotBlank(),
+                                            onClick = {
+                                                explain(
+                                                    "Teach me $topic for JEE with a worked example and a practice question."
+                                                )
+                                            },
+                                        ) {
+                                            Text("Draft tutor question")
+                                        }
+                                    }
+                                    items(rows.distinctBy { it.topic }) { row ->
+                                        OutlinedButton({ topic = row.topic }) { Text(row.topic) }
+                                    }
+                                    item {
+                                        Button({ page = Page.Assessment }) {
+                                            Text("Practice with a worksheet")
+                                        }
                                     }
                                 }
-                                items(rows.distinctBy { it.topic }) { row ->
-                                    OutlinedButton({ topic = row.topic }) { Text(row.topic) }
-                                }
-                                item {
-                                    Button({ page = Page.Assessment }) {
-                                        Text("Practice with a worksheet")
+                            } else {
+                                var grading by remember { mutableStateOf(false) }
+                                Column {
+                                    Row {
+                                        TextButton({ grading = false }) { Text("Worksheets") }
+                                        TextButton({ grading = true }) { Text("Answer grading") }
                                     }
+                                    if (grading) Grading(current)
+                                    else Assessment(current, rows, topic) { topic = it }
                                 }
-                            }
-                        } else {
-                            var grading by remember { mutableStateOf(false) }
-                            Column {
-                                Row {
-                                    TextButton({ grading = false }) { Text("Worksheets") }
-                                    TextButton({ grading = true }) { Text("Answer grading") }
-                                }
-                                if (grading) Grading(current)
-                                else Assessment(current, rows, topic) { topic = it }
                             }
                         }
-                    }
-        }
+            }
     }
 }
 
@@ -142,6 +161,8 @@ internal suspend fun attempt(report: (String) -> Unit, block: suspend () -> Unit
         block()
     } catch (e: CancellationException) {
         throw e
+    } catch (e: ContractFailure) {
+        report("Request failed (${e.error.code}). Reference ${e.error.request_id}")
     } catch (e: ApiFailure) {
         report("Request failed (${e.error.code}). Reference ${e.error.request_id}")
     } catch (e: Exception) {
@@ -154,9 +175,11 @@ private fun AccountPanel(
     http: HttpClient,
     db: StudyDatabase,
     current: StudyAccount?,
+    connect: (Remote) -> Unit,
     change: (StudyAccount?) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    var v2 by remember { mutableStateOf(false) }
     var server by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -175,12 +198,29 @@ private fun AccountPanel(
                 singleLine = true,
                 label = { Text("Server URL") },
             )
-            OutlinedTextField(email, { email = it }, singleLine = true, label = { Text("Email") })
+            Row {
+                Checkbox(
+                    v2,
+                    {
+                        v2 = it
+                        password = ""
+                    },
+                    enabled = !busy,
+                )
+                Text("Tutor v2 and study catalogue (Supabase)", Modifier.padding(top = 10.dp))
+            }
+            if (!v2)
+                OutlinedTextField(
+                    email,
+                    { email = it },
+                    singleLine = true,
+                    label = { Text("Email") },
+                )
             OutlinedTextField(
                 password,
                 { password = it },
                 singleLine = true,
-                label = { Text("Password") },
+                label = { Text(if (v2) "Supabase access token" else "Password") },
                 visualTransformation = PasswordVisualTransformation(),
             )
             val origin = server.trim().trimEnd('/')
@@ -197,11 +237,18 @@ private fun AccountPanel(
                     }
                     .getOrDefault(false)
             Button(
-                enabled = !busy && valid && email.isNotBlank() && password.isNotEmpty(),
+                enabled = !busy && valid && (v2 || email.isNotBlank()) && password.isNotEmpty(),
                 onClick = {
                     busy = true
                     scope.launch {
                         attempt({ message = it }) {
+                            if (v2) {
+                                val client = StudyClient(http, origin, password.trim())
+                                val owner = client.getMe().getValue("id").jsonPrimitive.content
+                                password = ""
+                                connect(Remote(client, "$origin|$owner", db.worksheets()))
+                                return@attempt
+                            }
                             val api = Backend(http, origin)
                             val session =
                                 Session(api, api.login(LoginRequest(email.trim(), password)))

@@ -29,6 +29,16 @@ data class Worksheet(
 
 @Dao
 interface Worksheets {
+    @Query("SELECT * FROM snapshots WHERE owner=:owner AND resource=:resource")
+    suspend fun snapshot(owner: String, resource: String): Snapshot?
+
+    @Upsert suspend fun store(snapshot: Snapshot)
+
+    @Query(
+        "DELETE FROM snapshots WHERE owner=:owner AND (resource LIKE 'Cards/%' OR resource LIKE 'Due/%' OR resource LIKE 'Decks/%')"
+    )
+    suspend fun invalidateCards(owner: String)
+
     @Query("SELECT * FROM evaluations WHERE owner=:owner ORDER BY created DESC")
     fun grades(owner: String): Flow<List<Evaluation>>
 

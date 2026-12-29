@@ -66,6 +66,49 @@ class SocketTest {
                     )
                     assertEquals(2, received.size)
                     assertTrue(events.single() is Done)
+
+                    val id = UUID.randomUUID().toString()
+                    val first = CompletableDeferred<String>()
+                    server.enqueue(
+                        MockResponse()
+                            .setBody(
+                                """{"ws_url":"wss://localhost:${server.port}/v1/tutor/ws","subprotocol":"jee-tutor.v2","protocol_version":2,"heartbeat_interval_ms":20000,"auth_timeout_ms":5000,"max_frame_bytes":262144}"""
+                            )
+                    )
+                    server.enqueue(
+                        MockResponse()
+                            .withWebSocketUpgrade(
+                                object : WebSocketListener() {
+                                    override fun onClosing(
+                                        webSocket: WebSocket,
+                                        code: Int,
+                                        reason: String,
+                                    ) {
+                                        webSocket.close(1000, null)
+                                    }
+
+                                    override fun onMessage(webSocket: WebSocket, text: String) {
+                                        first.complete(text)
+                                        webSocket.send(
+                                            """{"type":"auth_ok","connection_id":"$id","session_id":"$id","user_id":"$id","heartbeat_interval_ms":20000,"last_event_id":0,"resumed":false}"""
+                                        )
+                                    }
+                                }
+                            )
+                            .setHeader("Sec-WebSocket-Protocol", "jee-tutor.v2")
+                    )
+                    val live =
+                        LiveTutor(StudyClient(http, "https://localhost:${server.port}", token))
+                    val job = launch { live.stream(questions) {} }
+                    val frame = withTimeout(10000) { first.await() }
+                    assertEquals("/v1/tutor/connection", server.takeRequest().path)
+                    val upgrade = server.takeRequest()
+                    assertEquals("/v1/tutor/ws", upgrade.path)
+                    assertEquals("jee-tutor.v2", upgrade.getHeader("Sec-WebSocket-Protocol"))
+                    assertTrue(
+                        kotlinx.serialization.json.Json.decodeFromString<Wire>(frame) is V2WsAuth
+                    )
+                    job.cancelAndJoin()
                 }
         }
     }

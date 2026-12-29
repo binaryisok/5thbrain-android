@@ -47,6 +47,38 @@ private suspend fun capture(remaining: () -> Boolean): ByteArray =
         }
     }
 
+private class MemoryAudio(private val bytes: ByteArray) : MediaDataSource() {
+    override fun close() = Unit
+
+    override fun getSize() = bytes.size.toLong()
+
+    override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+        if (position !in 0 until getSize()) return -1
+        val n = minOf(size, bytes.size - position.toInt())
+        bytes.copyInto(buffer, offset, position.toInt(), position.toInt() + n)
+        return n
+    }
+}
+
+private suspend fun playOpus(bytes: ByteArray) =
+    withContext(Dispatchers.IO) {
+        val player = MediaPlayer()
+        try {
+            val done = CompletableDeferred<Unit>()
+            player.setDataSource(MemoryAudio(bytes))
+            player.setOnCompletionListener { done.complete(Unit) }
+            player.setOnErrorListener { _, _, _ ->
+                done.completeExceptionally(IllegalStateException())
+                true
+            }
+            player.prepare()
+            player.start()
+            done.await()
+        } finally {
+            player.release()
+        }
+    }
+
 private suspend fun play(bytes: ByteArray) =
     withContext(Dispatchers.IO) {
         val output =
@@ -89,6 +121,7 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
     val questions = remember(connection) { Channel<Question>(1) }
     var draft by remember { mutableStateOf(initial) }
     var transcript by remember(connection) { mutableStateOf("") }
+    var preview by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     var disconnected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -96,6 +129,7 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
     var recording by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<Job?>(null) }
     val audio = remember { ByteArrayOutputStream() }
+    var opus by remember { mutableStateOf(false) }
     var playback by remember { mutableStateOf<ByteArray?>(null) }
     val scope = rememberCoroutineScope()
     fun submit(q: Question, label: String) {
@@ -104,6 +138,7 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
             message = ""
             transcript += "\nYou · $label\n"
             audio.reset()
+            opus = false
             playback = null
             draft = ""
         }
@@ -147,18 +182,30 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
         try {
             connection.stream(questions) { reply ->
                 when (reply) {
-                    is Delta -> transcript += reply.data
+                    is Delta -> preview += reply.data
+                    is FinalText -> preview = reply.text
                     is Transcript -> transcript += "${reply.data}\n"
-                    is Audio -> {
-                        val chunk = Base64.getDecoder().decode(reply.data)
+                    is Audio,
+                    is VoiceChunk -> {
+                        val data =
+                            if (reply is VoiceChunk) {
+                                opus = reply.codec == "opus_ogg"
+                                reply.encoded
+                            } else (reply as Audio).data
+                        val chunk = Base64.getDecoder().decode(data)
                         if (audio.size() + chunk.size <= 16000000) audio.write(chunk)
                         else message = "Audio reply too long."
+                        if (reply is VoiceChunk && reply.last) playback = audio.toByteArray()
                     }
                     is Done -> {
+                        transcript += preview
+                        preview = ""
                         busy = false
                         if (audio.size() > 0) playback = audio.toByteArray()
                     }
                     is Failed -> {
+                        transcript += preview
+                        preview = ""
                         busy = false
                         message = "Tutor turn failed."
                     }
@@ -177,13 +224,13 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
         disconnected = true
     }
     val scroll = rememberScrollState()
-    LaunchedEffect(transcript) { scroll.scrollTo(scroll.maxValue) }
+    LaunchedEffect(transcript, preview) { scroll.scrollTo(scroll.maxValue) }
     Column(
         Modifier.verticalScroll(scroll).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Tutor", style = MaterialTheme.typography.headlineMedium)
-        Text(transcript)
+        Text(transcript + preview)
         OutlinedTextField(
             draft,
             { if (it.length <= 6000) draft = it },
@@ -214,7 +261,7 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
                     media =
                         scope.launch {
                             try {
-                                play(bytes)
+                                if (opus) playOpus(bytes) else play(bytes)
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (_: Exception) {
