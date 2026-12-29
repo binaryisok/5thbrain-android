@@ -10,6 +10,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.fifthbrain.theme.DarkColors
 import dev.fifthbrain.theme.StudyTheme
 import dev.fifthbrain.theme.StudyType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.*
 import org.junit.Assert.assertEquals
@@ -26,6 +27,9 @@ class SessionLibraryTest {
                 ApplicationProvider.getApplicationContext(),
                 StudyDatabase::class.java,
             )
+            .allowMainThreadQueries()
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
 
     @After fun close() = db.close()
@@ -47,6 +51,9 @@ class SessionLibraryTest {
 
     @Test
     fun savedSessionsShowAMutedEmptyCardThenTappableRows() {
+        // Open the database and run the first query before composing, so the
+        // empty state depends on the observed result rather than on cold start.
+        assertEquals(emptyList<SavedSession>(), runBlocking { db.sessions().observe().first() })
         ui.setContent { StudyTheme { SessionLibrary(db.sessions()) {} } }
         val empty = "Save a completed tutor chat to read it offline."
         await(empty)
