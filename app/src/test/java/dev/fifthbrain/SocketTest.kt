@@ -14,6 +14,66 @@ import org.junit.Test
 
 class SocketTest {
     @Test
+    fun drainReconnectsWithCursorAndRetriesOnlyPendingTurn() = runBlocking {
+        val socket = TutorSocket()
+        val token = UUID.randomUUID().toString()
+        val rounds = List(2) { mutableListOf<String>() }
+        MockWebServer().use { server ->
+            rounds.forEachIndexed { index, received ->
+                val listener =
+                    object : WebSocketListener() {
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            received.add(text)
+                            if (received.size == 1) {
+                                webSocket.send(
+                                    """{"type":"ready","conversation_id":"${socket.conversation}"}"""
+                                )
+                                return
+                            }
+                            webSocket.send(
+                                """{"type":"delta","event_id":7,"client_message_id":"turn","data":"first"}"""
+                            )
+                            if (index == 0) {
+                                webSocket.send("""{"type":"drain"}""")
+                            } else {
+                                webSocket.send(
+                                    """{"type":"done","event_id":8,"client_message_id":"turn"}"""
+                                )
+                            }
+                            webSocket.close(1000, null)
+                        }
+                    }
+                server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+            }
+            server.start()
+            HttpClient(OkHttp) { install(WebSockets) }
+                .use { http ->
+                    val api = Backend(http, "http://localhost:${server.port}")
+                    val session = Session(api, LoginResponse(token, UUID.randomUUID().toString()))
+                    val questions = Channel<Question>(1)
+                    questions.send(TextTurn("Force", "turn"))
+                    val ids = mutableListOf<Long>()
+                    withTimeout(10000) {
+                        socket.connection(http, session).stream(questions) {
+                            ids += (it as Event).event_id
+                        }
+                    }
+                    assertEquals(listOf(7L, 8L), ids)
+                    rounds.forEachIndexed { index, received ->
+                        val cursor = if (index == 0) "" else ""","last_event_id":7"""
+                        assertEquals(
+                            listOf(
+                                """{"type":"auth","access_token":"$token","conversation_id":"${socket.conversation}"$cursor}""",
+                                """{"type":"text","text":"Force","client_message_id":"turn"}""",
+                            ),
+                            received,
+                        )
+                    }
+                }
+        }
+    }
+
+    @Test
     fun authIsFirstOnSecureUpgrade() = runBlocking {
         val cert = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
         val serverKeys = HandshakeCertificates.Builder().heldCertificate(cert).build()
