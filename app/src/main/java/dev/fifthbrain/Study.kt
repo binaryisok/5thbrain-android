@@ -243,14 +243,31 @@ internal fun Assessment(
                     )
             }
         }
+        item { Text("Requests", style = MaterialTheme.typography.titleMedium) }
+        if (rows.isEmpty())
+            item {
+                StudyCard {
+                    Text(
+                        "No worksheet requests yet. Requests stay on this device for this account.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         items(rows, key = { it.requestKey }) { row ->
             StudyCard {
                 Text(row.topic, style = MaterialTheme.typography.titleMedium)
-                Text("${row.quantity} questions · ${row.status?:"Unconfirmed"}")
+                Text(
+                    "${row.quantity} questions · ${row.status?:"Unconfirmed"}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = statusColor(row.status),
+                )
                 Text(
                     "Saved " +
                         java.text.DateFormat.getDateTimeInstance()
-                            .format(java.util.Date(row.updated))
+                            .format(java.util.Date(row.updated)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(
                     enabled = !busy,
@@ -262,6 +279,14 @@ internal fun Assessment(
         }
     }
 }
+
+@Composable
+internal fun statusColor(status: String?) =
+    when (status) {
+        "succeeded" -> MaterialTheme.colorScheme.tertiary
+        "failed" -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
 @Composable
 internal fun StudyTabs(page: Page, enabled: Boolean, select: (Page) -> Unit) {

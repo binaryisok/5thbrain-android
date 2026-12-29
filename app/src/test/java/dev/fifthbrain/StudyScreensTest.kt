@@ -89,6 +89,44 @@ class StudyScreensTest {
     }
 
     @Test
+    fun worksheetShowsInlineValidationAndEmptyHistory() {
+        ui.setContent { StudyTheme { Assessment(account, emptyList(), "Motion") {} } }
+        ui.onNodeWithText("Enter a whole number", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("No worksheet requests yet", substring = true).assertExists()
+        ui.onNodeWithText("Questions (1–50)").performTextReplacement("99")
+        ui.onNodeWithText("Enter a whole number from 1 to 50.").assertExists()
+        ui.onNodeWithText("Request worksheet").assertIsNotEnabled()
+    }
+
+    @Test
+    fun worksheetHistoryUsesTokenStatusColours() {
+        val rows =
+            listOf(
+                Worksheet("o", "a", "Optics", 5, "job-a", "succeeded", 1),
+                Worksheet("o", "b", "Waves", 8, "job-b", "failed", 2),
+                Worksheet("o", "c", "Heat", 3),
+            )
+        val colours = mutableMapOf<String?, androidx.compose.ui.graphics.Color>()
+        ui.setContent {
+            StudyTheme {
+                rows.forEach { colours[it.status] = statusColor(it.status) }
+                Assessment(account, rows, "") {}
+            }
+        }
+        ui.onNodeWithText("No worksheet requests yet", substring = true).assertDoesNotExist()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("5 questions · succeeded"))
+        ui.onNodeWithText("5 questions · succeeded").assertIsDisplayed()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("8 questions · failed"))
+        ui.onNodeWithText("8 questions · failed").assertIsDisplayed()
+        ui.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("3 questions · Unconfirmed"))
+        ui.onNodeWithText("3 questions · Unconfirmed").assertIsDisplayed()
+        ui.onNodeWithText("Retry submission").assertExists()
+        Assert.assertEquals(dev.fifthbrain.theme.DarkColors.success, colours["succeeded"])
+        Assert.assertEquals(dev.fifthbrain.theme.DarkColors.error, colours["failed"])
+        Assert.assertEquals(dev.fifthbrain.theme.DarkColors.text2, colours[null])
+    }
+
+    @Test
     fun signedInAccountShowsIdentityAndProtectsActionsWhileBusy() {
         val privacy = Privacy(ApplicationProvider.getApplicationContext(), db)
         var busy by mutableStateOf(false)
