@@ -23,6 +23,9 @@ class JourneyTest {
                 ApplicationProvider.getApplicationContext(),
                 StudyDatabase::class.java,
             )
+            .allowMainThreadQueries()
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
     }
     private val http = HttpClient(MockEngine { error("Offline") })
