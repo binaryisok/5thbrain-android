@@ -2,10 +2,12 @@ package dev.fifthbrain
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
-import androidx.compose.material3.MaterialTheme
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import dev.fifthbrain.theme.StudyTheme
 import kotlinx.coroutines.*
 
 open class StudyApp : android.app.Application() {
@@ -15,8 +17,10 @@ open class StudyApp : android.app.Application() {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent {
-            MaterialTheme {
+            StudyTheme {
                 val result by
                     produceState<Result<StudyDatabase>?>(null) {
                         value =
