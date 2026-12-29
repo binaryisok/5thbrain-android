@@ -72,3 +72,11 @@ review intervals and refresh due state after backgrounding. Device clock
 changes can shift reviews. Local decks remain device-only until M4.
 Backend delays block M3 network work. Track incompatible schema changes at
 generation time. Emulator timing is too noisy for release budget decisions.
+
+## Release qualification
+
+- Signed APK build and CI upload wired on main. Default origin uses the
+  emulator host alias and the local port in network/contract.json (8080).
+  No compose service is listening on this box. Live verification is pending.
+- API 35 emulator install and launch are checked in CI. The local SDK has
+  no emulator or system image and the box has no KVM.

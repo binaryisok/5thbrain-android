@@ -309,7 +309,7 @@ class Backend(private val http: HttpClient, private val origin: String) {
         if (response.status.value != 204) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
     }
 
-    val tutorUrl = "wss://" + origin.removePrefix("https://") + "/v1/tutor"
+    val tutorUrl = "ws" + origin.removePrefix("http") + "/v1/tutor"
 
     suspend fun createJob(token: String, idempotency_key: String, body: CreateJobRequest): CreateJobResponse {
         val response = http.post("$origin/v1/jobs") {

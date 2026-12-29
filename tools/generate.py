@@ -44,7 +44,7 @@ for path, operations in api['paths'].items():
     for verb, op in operations.items():
         if '101' in op['responses']:
             assert path == '/v1/tutor'
-            methods.append('    val tutorUrl = "wss://" + origin.removePrefix("https://") + "' + path + '"')
+            methods.append('    val tutorUrl = "ws" + origin.removePrefix("http") + "' + path + '"')
             continue
         name = {'/v1/evaluations/{id}':'evaluation', '/v1/pdfs/{id}':'pdf', '/v1/jobs' : 'createJob', '/v1/jobs/{id}': 'getJob'}.get(path, path.split('/')[-1])
         if path == '/v1/account':

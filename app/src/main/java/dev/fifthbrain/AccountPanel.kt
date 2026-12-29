@@ -20,18 +20,19 @@ import kotlinx.coroutines.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private fun validServer(origin: String) =
-    runCatching {
-            val u = URI(origin)
-            u.scheme == "https" &&
-                u.host != null &&
-                u.rawAuthority == u.authority &&
-                u.userInfo == null &&
-                u.path.isEmpty() &&
-                u.fragment == null &&
-                u.query == null
-        }
-        .getOrDefault(false)
+internal fun validServer(origin: String) =
+    origin == BuildConfig.API_BASE_URL ||
+        runCatching {
+                val u = URI(origin)
+                u.scheme == "https" &&
+                    u.host != null &&
+                    u.rawAuthority == u.authority &&
+                    u.userInfo == null &&
+                    u.path.isEmpty() &&
+                    u.fragment == null &&
+                    u.query == null
+            }
+            .getOrDefault(false)
 
 private fun Instant.display() =
     atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm:ss z"))
@@ -48,7 +49,7 @@ internal fun AccountPanel(
 ) {
     val scope = rememberCoroutineScope()
     val pending = privacy.pending
-    var server by remember { mutableStateOf(pending?.origin.orEmpty()) }
+    var server by remember { mutableStateOf(pending?.origin ?: BuildConfig.API_BASE_URL) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
@@ -120,7 +121,11 @@ internal fun AccountPanel(
             )
         }
         if (current == null) {
-            Text("Use your trusted HTTPS server. Sign-in lasts until this activity closes.")
+            Text(
+                if (origin.startsWith("http://"))
+                    "Local emulator connection is unencrypted. Use test accounts only."
+                else "Use your trusted HTTPS server. Sign-in lasts until this activity closes."
+            )
             OutlinedTextField(
                 server,
                 {

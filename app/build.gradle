@@ -7,6 +7,17 @@ plugins {
     id 'com.diffplug.spotless' version '7.0.2'
 }
 
+def apiOrigin = providers.gradleProperty("API_BASE_URL")
+    .orElse(providers.environmentVariable("API_BASE_URL"))
+    .orElse("http://10.0.2.2:8080").get().replaceAll('/+$', '')
+def endpoint = new URI(apiOrigin)
+if (!endpoint.host || endpoint.rawAuthority != endpoint.authority || endpoint.userInfo ||
+    endpoint.path || endpoint.fragment != null || endpoint.query != null ||
+    endpoint.port == 0 || endpoint.port > 65535 ||
+    !(endpoint.scheme == 'https' || (endpoint.scheme == 'http' && endpoint.host == '10.0.2.2'))) {
+    throw new GradleException("API_BASE_URL requires an HTTPS origin or HTTP on emulator host 10.0.2.2")
+}
+
 android {
     sourceSets.main.java.srcDir "generated"
     namespace 'dev.fifthbrain'
@@ -14,6 +25,8 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     defaultConfig {
+        buildConfigField 'String', 'API_BASE_URL', groovy.json.JsonOutput.toJson(apiOrigin)
+        manifestPlaceholders = [networkPolicy: endpoint.scheme == 'http' ? '@xml/emulator_network' : '@xml/secure_network']
         minSdk 26
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         targetSdk 35
