@@ -9,6 +9,8 @@ data class Card(
     val prompt: String,
     val answer: String,
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "0") val dueAt: Long = 0,
+    @ColumnInfo(defaultValue = "0") val intervalDays: Int = 0,
 ) {
     companion object {
         fun draft(prompt: String, answer: String): Card? =
@@ -20,16 +22,29 @@ data class Card(
 interface Cards {
     @Query("SELECT * FROM cards ORDER BY id DESC") fun observe(): Flow<List<Card>>
 
+    @Query(
+        "UPDATE cards SET dueAt = :due, intervalDays = :days WHERE id = :id AND dueAt = :previous"
+    )
+    suspend fun grade(id: Long, previous: Long, due: Long, days: Int): Int
+
     @Insert suspend fun add(card: Card): Long
 }
 
-@Database(entities = [Card::class], version = 1)
+@Database(entities = [Card::class], version = 2)
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun cards(): Cards
 
     companion object {
         fun open(context: Context, name: String = "study.db") =
             Room.databaseBuilder(context.applicationContext, StudyDatabase::class.java, name)
+                .addMigrations(
+                    androidx.room.migration.Migration(1, 2) { db ->
+                        db.execSQL("ALTER TABLE cards ADD COLUMN dueAt INTEGER NOT NULL DEFAULT 0")
+                        db.execSQL(
+                            "ALTER TABLE cards ADD COLUMN intervalDays INTEGER NOT NULL DEFAULT 0"
+                        )
+                    }
+                )
                 .build()
     }
 }

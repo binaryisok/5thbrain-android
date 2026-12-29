@@ -23,6 +23,30 @@ class CardTest {
 @Config(sdk = [34])
 class LibraryTest {
     @Test
+    fun upgradePreservesCardsAndGrades() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "upgrade.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use {
+            it.execSQL(
+                "CREATE TABLE cards (prompt TEXT NOT NULL, answer TEXT NOT NULL, id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)"
+            )
+            it.execSQL("INSERT INTO cards(prompt,answer) VALUES ('Force','ma')")
+            it.version = 1
+        }
+        StudyDatabase.open(context, name).withDatabase {
+            val dao = it.cards()
+            assertEquals(Card("Force", "ma", 1), dao.observe().first().nextDue(0))
+            assertEquals(1, dao.grade(1, 0, 86400000, 1))
+            assertEquals(0, dao.grade(1, 0, 600000, 0))
+        }
+        StudyDatabase.open(context, name).withDatabase {
+            val cards = it.cards().observe().first()
+            assertNull(cards.nextDue(86399999))
+            assertEquals(Card("Force", "ma", 1, 86400000, 1), cards.nextDue(86400000))
+        }
+    }
+
+    @Test
     fun persistsNewestFirst() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "library.db"

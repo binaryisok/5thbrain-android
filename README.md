@@ -18,3 +18,11 @@ For local testing, run `docker build -t fifthbrain-apk .` then
 `docker run --rm -p 127.0.0.1:8080:8080 fifthbrain-apk`. Use GET /health
 for readiness and /app-debug.apk for the debug build. Keep this debug-signed
 development service private. The app itself uses no server credentials.
+
+## Offline review
+
+Create a question and answer in My flashcards, then select Review cards.
+Cards are due immediately. Reveal the answer before selecting Again (ten
+minutes, resets progress) or Good (one day, doubling to a maximum of 30 days).
+Intervals use elapsed 24-hour days measured by the device clock. This is
+a local scheduling policy. Uninstalling the app clears the deck.

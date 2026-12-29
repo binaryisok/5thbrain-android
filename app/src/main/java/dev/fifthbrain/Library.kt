@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun Library(dao: Cards) {
     val cards by remember(dao) { dao.observe() }.collectAsStateWithLifecycle(initialValue = null)
+    var reviewing by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var prompt by rememberSaveable { mutableStateOf("") }
     var answer by rememberSaveable { mutableStateOf("") }
@@ -23,6 +24,10 @@ fun Library(dao: Cards) {
     val draft = Card.draft(prompt, answer)
     val width = Modifier.fillMaxWidth()
     Surface(Modifier.fillMaxSize()) {
+        if (reviewing) {
+            Review(dao, cards) { reviewing = false }
+            return@Surface
+        }
         LazyColumn(
             Modifier.safeDrawingPadding().imePadding(),
             contentPadding = PaddingValues(20.dp),
@@ -31,6 +36,8 @@ fun Library(dao: Cards) {
             item {
                 Text("JEE study", style = MaterialTheme.typography.headlineLarge)
                 Text("My flashcards", style = MaterialTheme.typography.titleMedium)
+                if (!cards.isNullOrEmpty())
+                    OutlinedButton(onClick = { reviewing = true }) { Text("Review cards") }
             }
             item {
                 OutlinedTextField(

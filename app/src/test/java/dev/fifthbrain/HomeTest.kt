@@ -22,9 +22,19 @@ class HomeTest {
         ui.onNodeWithText("Answer").performTextInput("ma")
         ui.onNodeWithText("Save card").performClick()
         ui.waitUntil(5000) {
-            ui.onAllNodes(hasText("Force") and !hasSetTextAction())
-                .fetchSemanticsNodes()
-                .isNotEmpty()
+            ui.onAllNodesWithText("Review cards").fetchSemanticsNodes().isNotEmpty()
         }
+        ui.onNodeWithText("Review cards").performClick()
+        ui.onNodeWithText("Force").assertIsDisplayed()
+        ui.onNodeWithText("ma").assertDoesNotExist()
+        ui.onNodeWithText("Good").assertDoesNotExist()
+        ui.onNodeWithText("Reveal answer").performClick()
+        ui.onNodeWithText("ma").assertIsDisplayed()
+        ui.onNodeWithText("Good").performClick()
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText("All caught up").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("Back to library").performClick()
+        ui.onNodeWithText("JEE study").assertIsDisplayed()
     }
 }
