@@ -18,6 +18,7 @@ fun Library(
     account: StudyAccount? = null,
     explain: (String) -> Unit = {},
     sessions: SavedSessions? = null,
+    clock: () -> Long = System::currentTimeMillis,
 ) {
     var browsing by rememberSaveable { mutableStateOf(false) }
     if (sessions != null && browsing) {
@@ -43,7 +44,7 @@ fun Library(
     val width = Modifier.fillMaxWidth()
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (reviewing) {
-            Review(dao, cards) { reviewing = false }
+            Review(dao, cards, clock) { reviewing = false }
             return@Surface
         }
         LazyColumn(
@@ -61,16 +62,9 @@ fun Library(
                     )
                 }
             }
-            if (!cards.isNullOrEmpty())
-                item {
-                    Button(
-                        { reviewing = true },
-                        width.heightIn(min = Spacing.s12),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Text("Review cards")
-                    }
-                }
+            cards
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { deck -> item { ReviewEntry(deck, clock) { reviewing = true } } }
             item {
                 StudyCard {
                     Text("New card", style = MaterialTheme.typography.titleMedium)

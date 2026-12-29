@@ -101,8 +101,8 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Question").performTextInput("Force")
         ui.onNodeWithText("Answer").performTextInput("ma")
         tap("Save card")
-        await("Review cards")
-        tap("Review cards")
+        await("Start review")
+        tap("Start review")
         // Review buttons are pinned to the bottom of the screen, outside any scroll container.
         ui.onNodeWithText("Reveal answer").assertIsEnabled().performClick()
         ui.onNodeWithText("ma").assertExists()

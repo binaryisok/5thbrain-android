@@ -35,16 +35,7 @@ fun Review(
     exit: () -> Unit,
 ) {
     BackHandler(onBack = exit)
-    val ticks =
-        remember(clock) {
-            flow {
-                while (true) {
-                    emit(clock())
-                    delay(1000)
-                }
-            }
-        }
-    val now by ticks.collectAsStateWithLifecycle(initialValue = clock())
+    val now = rememberNow(clock)
     var reviewed by rememberSaveable { mutableIntStateOf(0) }
     val due = cards?.count { it.dueAt <= now } ?: 0
     val card = cards?.nextDue(now)
@@ -62,7 +53,7 @@ fun Review(
                 StudyCard {
                     Text("All caught up", style = MaterialTheme.typography.headlineMedium)
                     Text(
-                        "No cards are due right now.",
+                        nextDue(cards, now),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -77,6 +68,63 @@ fun Review(
             else -> key(card.id, card.dueAt) { ReviewCard(dao, card, now, clock) { reviewed += 1 } }
         }
     }
+}
+
+/** The current time from [clock], refreshed every second so due counts stay current. */
+@Composable
+internal fun rememberNow(clock: () -> Long): Long {
+    val ticks =
+        remember(clock) {
+            flow {
+                while (true) {
+                    emit(clock())
+                    delay(1000)
+                }
+            }
+        }
+    return ticks.collectAsStateWithLifecycle(initialValue = clock()).value
+}
+
+/** Library entry to a review session (J7-01): the due count and time, or the next due time. */
+@Composable
+internal fun ReviewEntry(cards: List<Card>, clock: () -> Long, start: () -> Unit) {
+    val now = rememberNow(clock)
+    val due = cards.count { it.dueAt <= now }
+    StudyCard {
+        if (due > 0) {
+            Text(dueSummary(due), style = MaterialTheme.typography.titleMedium)
+            Button(
+                start,
+                Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Text("Start review")
+            }
+        } else {
+            Text("All caught up", style = MaterialTheme.typography.titleMedium)
+            Text(
+                nextDue(cards, now),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Seconds a review usually takes per card, for the "~M min" estimate. */
+private const val SECONDS_PER_CARD = 10
+
+/** "1 card due · ~1 min", rounding the estimate up to whole minutes. */
+internal fun dueSummary(due: Int): String {
+    val minutes = maxOf(1, (due * SECONDS_PER_CARD + 59) / 60)
+    return "$due ${if (due == 1) "card" else "cards"} due · ~$minutes min"
+}
+
+/** When the next card falls due, for the caught-up states. */
+internal fun nextDue(cards: List<Card>, now: Long): String {
+    val next = cards.filter { it.dueAt > now }.minOfOrNull { it.dueAt }
+    return if (next == null) "No cards are due right now."
+    else "Next card due in ${interval(next - now)}."
 }
 
 /** Close button, session progress bar and a tabular "reviewed / total" count. */

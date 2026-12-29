@@ -105,8 +105,8 @@ Partial:
 - Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
   and saved sessions use the design tokens and have Robolectric checks in
   the dark scheme only. Flashcard review follows the Stitch reference with a
-  Robolectric check. Answer grading and several account notices keep earlier
-  layouts. No emulator screenshot shows the restyled Worksheets, Account,
+  Robolectric check. Answer grading uses the card layout with a Robolectric
+  check. Several account notices keep earlier layouts. No emulator screenshot shows the restyled Worksheets, Account,
   Library, Learn, saved sessions or review screens.
   Light mode, large fonts and TalkBack have no checks. See
   [Visual design](#visual-design) for the full list.
@@ -256,9 +256,22 @@ The journey also verified saving, card review, reopening and sign-out.
   title large). Tapping the card or Reveal answer shows the answer. Reveal,
   then Again (outlined, SRS again colour) and Good (filled, SRS good colour)
   with their next intervals, are 56 dp buttons at the bottom. A save failure
-  uses the error colour. "All caught up" sits on a card with a full-width
-  Back to library button. The top tabs stay visible during review (A-26),
+  uses the error colour. "All caught up" sits on a card with the next due
+  time and a full-width Back to library button. The top tabs stay visible during review (A-26),
   and the scheduler keeps its two grades. ReviewThemeTest checks this.
+- Library opens review from a card that shows "N cards due · ~M min" and a
+  full-width Start review button, or "All caught up" with the next due time
+  when nothing is due. ReviewThemeTest checks both states.
+- Answer grading uses the Worksheets card layout: full-width field, 48 dp
+  primary button, a progress bar while sending, a "N / 8,000 characters"
+  counter that counts code points like the OpenAPI maxLength, and failures in
+  the error colour. Submissions are StudyCards with status colours, feedback
+  in the reading style and full-width outlined retry buttons.
+  GradingThemeTest checks this.
+- The manifest theme `Theme.FifthBrain` paints the window, and on API 31+
+  the system splash, in the dark bg token, so cold start does not flash a
+  light window before Compose draws. WindowThemeTest checks the resolved
+  theme and the activity window background.
 - Robolectric tests: ScreenTokensTest renders these screens with native
   graphics at mdpi and checks text sizes and line heights, text colours,
   button heights, the 36 dp content inset, and card and gutter pixel
@@ -273,8 +286,7 @@ The journey also verified saving, card review, reopening and sign-out.
 ### Remaining
 
 - Not themed yet, using their earlier layouts with only the inherited
-  Material colours, type and shapes: answer grading (Grading.kt, raw
-  dp padding and Material ElevatedCard rows), the Worksheets and Answer grading switch
+  Material colours, type and shapes: the Worksheets and Answer grading switch
   (plain text buttons), the Tutor "Sign in to chat" button and the
   blocked-account notices with their Export data button. Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
@@ -302,5 +314,8 @@ The journey also verified saving, card review, reopening and sign-out.
   controls below the privacy card) and A-30 (deletion confirmation styled
   as a normal action) are fixed and covered by `AccountFormsTest`. A-22
   (review session layout) and A-24 (review save error colour) are fixed and
-  covered by `ReviewThemeTest`. The other 30 stay open, and the test checks
-  that each fixed entry names its test.
+  covered by `ReviewThemeTest`. A-23 (review entry without a due count) is
+  fixed and covered by `ReviewThemeTest`, A-27 (unthemed answer grading) by
+  `GradingThemeTest` and A-04 (light window on cold start) by
+  `WindowThemeTest`. The other 27 stay open, and the test checks that each
+  fixed entry names its test.

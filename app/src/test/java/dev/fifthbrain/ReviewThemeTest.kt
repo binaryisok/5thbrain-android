@@ -28,7 +28,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The review session against the Stitch flashcard reference (audit A-22, A-24), at mdpi. */
+/**
+ * The review session against the Stitch flashcard reference (audit A-22, A-24) and its Library
+ * entry with the due count (A-23), at mdpi.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w400dp-h1200dp-mdpi", application = TestStudyApp::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -167,6 +170,9 @@ class ReviewThemeTest {
             ui.onAllNodesWithText("All caught up").fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText("2 / 2").assertIsDisplayed()
+        // Caught up names when the next card falls due: Work, graded Again, in 10 minutes.
+        ui.onNodeWithText("Next card due in 10m.").assertIsDisplayed()
+        assertEquals(DarkColors.text2, style("Next card due in 10m.").color)
         assertTrue(bounds("Back to library").height >= 48f)
         ui.onNodeWithText("Back to library").performClick()
         ui.onNodeWithContentDescription("Close review").performClick()
@@ -193,6 +199,51 @@ class ReviewThemeTest {
         assertEquals(DarkColors.error, style(message).color)
         assertEquals(14.sp, style(message).fontSize)
         ui.onNode(hasText("Good") and hasClickAction()).assertIsEnabled()
+    }
+
+    @Test
+    fun libraryEntryShowsTheDueCountAndTimeBeforeStarting() {
+        ui.setContent { StudyTheme { Library(db.cards(), clock = { now }) } }
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText("2 cards due · ~1 min").fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(18.sp, style("2 cards due · ~1 min").fontSize)
+        ui.onNodeWithText("All caught up").assertDoesNotExist()
+        val start = ui.onNode(hasText("Start review") and hasClickAction())
+        assertTrue(start.fetchSemanticsNode().boundsInRoot.height >= 48f)
+        start.performClick()
+        ui.onNodeWithText("0 / 2").assertIsDisplayed()
+        ui.onNodeWithText("Force").assertIsDisplayed()
+    }
+
+    @Test
+    fun libraryEntryWithNothingDueSaysCaughtUpWithTheNextDueTime() {
+        val later =
+            object : Cards by db.cards() {
+                override fun observe() =
+                    kotlinx.coroutines.flow.flowOf(
+                        listOf(Card("Later", "x", id = 3, dueAt = now + TimeUnit.DAYS.toMillis(3)))
+                    )
+            }
+        ui.setContent { StudyTheme { Library(later, clock = { now }) } }
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText("All caught up").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithText("Next card due in 3d.").assertIsDisplayed()
+        assertEquals(DarkColors.text2, style("Next card due in 3d.").color)
+        ui.onNodeWithText("Start review").assertDoesNotExist()
+        ui.onNodeWithText("cards due", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun dueSummaryRoundsTheEstimateUpToWholeMinutes() {
+        assertEquals("1 card due · ~1 min", dueSummary(1))
+        assertEquals("6 cards due · ~1 min", dueSummary(6))
+        assertEquals("7 cards due · ~2 min", dueSummary(7))
+        assertEquals("38 cards due · ~7 min", dueSummary(38))
+        val due = listOf(Card("a", "b", dueAt = now + TimeUnit.HOURS.toMillis(5)))
+        assertEquals("Next card due in 5h.", nextDue(due, now))
+        assertEquals("No cards are due right now.", nextDue(emptyList(), now))
     }
 
     @Test

@@ -8,6 +8,13 @@
   above the privacy notes.
 - Account deletion: the warning, password and actions share a card
   outlined in red, and Confirm deletion is a red button.
+- Library shows how many cards are due and roughly how long the review
+  takes before you start. When nothing is due it says when the next card
+  is due.
+- Answer grading matches the other screens. Failures show in red, the
+  length counter counts characters instead of bytes, and retries are clear
+  buttons.
+- Cold start no longer shows a white window before the dark app appears.
 
 ## 1.0.0 (2026-12-29)
 

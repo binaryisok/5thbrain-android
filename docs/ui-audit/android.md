@@ -33,7 +33,10 @@ start with `app/` or `docs/`. Line numbers refer to `c673747`.
 Defects are fixed in severity order. Within a severity, defects that stop or
 mislead a student inside an account flow go first, ahead of layout and
 navigation departures: A-28 hides the Register button below the fold and
-A-30 styles the irreversible deletion like a routine action. A fixed defect
+A-30 styles the irreversible deletion like a routine action. After the
+review session (A-22), A-23 and A-27 came next because they mislead the
+student about what is due and whether grading failed, followed by A-04. A
+fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
 `c673747`.
@@ -54,7 +57,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB | Open |
 | A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Open |
 | A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them | Open |
-| A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Open |
+| A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Fixed |
 | A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Open |
 | A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Open |
 | A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Open |
@@ -73,11 +76,11 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice | Open |
 | A-21 | S3 | Library | Title uses the web page title size | Open |
 | A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Fixed |
-| A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Open |
+| A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Fixed |
 | A-24 | S3 | Review session | Save failure text is not in the error colour | Fixed |
 | A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Open |
 | A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Open |
-| A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Open |
+| A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Fixed |
 | A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card | Fixed |
 | A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle | Fixed |
 | A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text | Fixed |
@@ -143,6 +146,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   background before the first Compose frame is light. The SplashScreen API
   is not used. Edge-to-edge bars are dark, which makes the light window more
   visible. Confirm on a device with a slow cold start.
+- **Status:** Fixed. The manifest uses `Theme.FifthBrain`, a dark Material window theme whose window and colour backgrounds are the dark `bg` token, with transparent system bars. On API 31+ the system splash also uses `bg` as its background. The SplashScreen library and a custom splash logo are not added; the system splash shows the app icon. `app/src/test/java/dev/fifthbrain/WindowThemeTest.kt` resolves the manifest theme and the launched activity's window background against `DarkColors.bg`. A slow cold start on a device is still unchecked.
 
 ### A-05 · Worksheets and Answer grading switch has no selected state
 
@@ -391,6 +395,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Actual:** "Review cards" appears whenever any card exists, due or not.
   If none are due, the review screen shows only the words "All caught up",
   with no next due time.
+- **Status:** Fixed. Library shows a review card whenever the deck has cards. With cards due it reads "N cards due · ~M min" (about 10 s per card, rounded up) above a full-width 48 dp Start review button. With none due it reads "All caught up" and "Next card due in 3d." with no button. The caught-up card inside a session also names the next due time. The count refreshes every second from the injected clock. `app/src/test/java/dev/fifthbrain/ReviewThemeTest.kt` checks both entry states, the estimate rounding and the next due text after a session.
 
 ### A-24 · Review save error colour
 
@@ -445,6 +450,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   submission looks like a normal note. The counter reads "N / 8000 bytes",
   which is not a unit students know. Already listed in `docs/plan.md` as not
   themed.
+- **Status:** Fixed. Grading follows the Worksheets layout: a "Submit an answer" StudyCard with a full-width field and a 48 dp primary button, a progress bar while sending and failures in `error` `bodyMedium`. The counter reads "N / 8,000 characters" and counts code points, as the OpenAPI `maxLength` does; over the limit it turns `error`, the field is marked as an error and Submit is disabled. Submissions are StudyCards (no `ElevatedCard`) with the status in `statusColor`, feedback in the `reading` style, poll failures in `error` and full-width 48 dp outlined Retry buttons. An empty list shows a muted card. `app/src/test/java/dev/fifthbrain/GradingThemeTest.kt` checks the card layout, counter states, failure colours, status colours and retry buttons.
 
 ## Account
 

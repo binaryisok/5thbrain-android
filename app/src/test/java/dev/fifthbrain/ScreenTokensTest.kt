@@ -195,7 +195,7 @@ class ScreenTokensTest {
         assertType("New card", 18.sp, 26.sp)
         assertOnCard("Save card")
         assertTrue(ui.onNodeWithText("Save card").fetchSemanticsNode().boundsInRoot.height >= 48f)
-        ui.onNodeWithText("Review cards").assertDoesNotExist()
+        ui.onNodeWithText("Start review").assertDoesNotExist()
 
         // Worksheet topics are tappable cards with status colour that prefill the question.
         assertType("Optics", 16.sp, 24.sp)
@@ -206,10 +206,10 @@ class ScreenTokensTest {
         ui.onNodeWithText("Answer").performTextInput("Snell's law")
         ui.onNodeWithText("Save card").performClick()
         ui.waitUntil(5000) {
-            ui.onAllNodesWithText("Review cards").fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodesWithText("Start review").fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText("Add your first card to study offline.").assertDoesNotExist()
-        val review = ui.onNodeWithText("Review cards").fetchSemanticsNode().boundsInRoot
+        val review = ui.onNodeWithText("Start review").fetchSemanticsNode().boundsInRoot
         assertTrue(review.height >= 48f)
         ui.onNodeWithText("Snell's law").performScrollTo()
         assertEquals(DarkColors.text2, style("Snell's law").color)

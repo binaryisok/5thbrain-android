@@ -5,9 +5,11 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.room.Entity
+import dev.fifthbrain.theme.Spacing
+import dev.fifthbrain.theme.StudyType
 import java.util.UUID
 import kotlinx.coroutines.*
 
@@ -65,40 +67,59 @@ fun Grading(account: StudyAccount) {
         }
     }
     LazyColumn(
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.imePadding(),
+        contentPadding = PaddingValues(Spacing.s5),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s4),
     ) {
         item { Text("Answer grading", style = MaterialTheme.typography.headlineMedium) }
         item {
-            OutlinedTextField(
-                script,
-                { script = it },
-                enabled = !busy,
-                label = { Text("Question and worked answer") },
-                minLines = 4,
-            )
-        }
-        item {
-            val size = script.toByteArray().size
-            Text("$size / 8000 bytes · Saved on this device")
-            Button(
-                enabled = !busy && script.isNotBlank() && size <= 8000,
-                onClick = {
-                    send(
-                        Evaluation(
-                            account.owner,
-                            UUID.randomUUID().toString(),
-                            script,
-                            System.currentTimeMillis(),
-                        ),
-                        true,
-                    )
-                },
-            ) {
-                Text("Submit for grading")
+            StudyCard {
+                val length = scriptLength(script)
+                val tooLong = length > SCRIPT_LIMIT
+                Text("Submit an answer", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    script,
+                    { script = it },
+                    Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    isError = tooLong,
+                    label = { Text("Question and worked answer") },
+                    minLines = 4,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                Text(
+                    if (tooLong) "${counter(length)} · Shorten the answer to submit."
+                    else "${counter(length)} · Saved on this device",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color =
+                        if (tooLong) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                    shape = MaterialTheme.shapes.medium,
+                    enabled = !busy && script.isNotBlank() && !tooLong,
+                    onClick = {
+                        send(
+                            Evaluation(
+                                account.owner,
+                                UUID.randomUUID().toString(),
+                                script,
+                                System.currentTimeMillis(),
+                            ),
+                            true,
+                        )
+                    },
+                ) {
+                    Text("Submit for grading")
+                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (message.isNotEmpty()) ErrorText(message)
             }
-            Text(message)
         }
+        item { Text("Submissions", style = MaterialTheme.typography.titleMedium) }
+        if (rows.isEmpty())
+            item { EmptyCard("No answers submitted yet. Submissions stay on this device.") }
         items(rows, key = { it.requestKey }) { row ->
             var retry by remember { mutableIntStateOf(0) }
             var failure by remember { mutableStateOf("") }
@@ -112,21 +133,48 @@ fun Grading(account: StudyAccount) {
                     }
                 }
             }
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(row.script)
-                    Text(row.status ?: "Unconfirmed", style = MaterialTheme.typography.labelLarge)
-                    row.feedback?.let { Text(it) }
-                    if (row.jobId == null)
-                        TextButton(enabled = !busy, onClick = { send(row) }) {
-                            Text("Retry submission")
-                        }
-                    if (failure.isNotEmpty()) {
-                        Text(failure)
-                        TextButton({ retry++ }) { Text("Retry grading status") }
-                    }
-                }
+            StudyCard {
+                Text(
+                    row.script,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    row.status ?: "Unconfirmed",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = statusColor(row.status),
+                )
+                row.feedback?.let { Text(it, style = StudyType.reading) }
+                if (failure.isNotEmpty()) ErrorText(failure)
+                if (row.jobId == null)
+                    RetryButton("Retry submission", enabled = !busy) { send(row) }
+                else if (failure.isNotEmpty()) RetryButton("Retry grading status") { retry++ }
             }
         }
     }
 }
+
+/** Length as the contract counts it: JSON Schema maxLength counts code points. */
+internal fun scriptLength(script: String) = script.codePointCount(0, script.length)
+
+/** The OpenAPI maxLength for an answer script. */
+internal const val SCRIPT_LIMIT = 8000
+
+private fun counter(length: Int) =
+    "%,d / %,d characters".format(java.util.Locale.ROOT, length, SCRIPT_LIMIT)
+
+@Composable
+private fun ErrorText(text: String) =
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+
+@Composable
+private fun RetryButton(label: String, enabled: Boolean = true, onClick: () -> Unit) =
+    OutlinedButton(
+        onClick,
+        Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+        enabled = enabled,
+        shape = MaterialTheme.shapes.medium,
+    ) {
+        Text(label)
+    }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+ draws the system splash screen on this background before the activity window. -->
+    <style name="Theme.FifthBrain" parent="Base.Theme.FifthBrain">
+        <item name="android:windowSplashScreenBackground">@color/window_bg</item>
+    </style>
+</resources>

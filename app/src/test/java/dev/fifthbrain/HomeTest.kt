@@ -51,9 +51,9 @@ class HomeTest {
         ui.onNodeWithText("Answer").performTextInput("ma")
         ui.onNodeWithText("Save card").performClick()
         ui.waitUntil(5000) {
-            ui.onAllNodesWithText("Review cards").fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodesWithText("Start review").fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithText("Review cards").performClick()
+        ui.onNodeWithText("Start review").performClick()
         ui.onNodeWithText("Force").assertIsDisplayed()
         ui.onNodeWithText("ma").assertDoesNotExist()
         ui.onNodeWithText("Good").assertDoesNotExist()
