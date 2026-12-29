@@ -28,6 +28,16 @@ website_frontend
 Code paths are relative to `app/src/main/java/dev/fifthbrain/` unless they
 start with `app/` or `docs/`. Line numbers refer to `c673747`.
 
+### Fix order
+
+Defects are fixed in severity order. Within a severity, defects that stop or
+mislead a student inside an account flow go first, ahead of layout and
+navigation departures: A-28 hides the Register button below the fold and
+A-30 styles the irreversible deletion like a routine action. A fixed defect
+keeps its entry, gains a **Status** line naming the test that covers it, and
+shows Fixed in the summary. Line numbers in a fixed entry still refer to
+`c673747`.
+
 ### Severity
 
 - **S1**: a user cannot finish a flow, or the screen fails an accessibility
@@ -39,43 +49,43 @@ start with `app/` or `docs/`. Line numbers refer to `c673747`.
 
 ## Summary
 
-| ID | Sev | Screen | Defect |
-|---|---|---|---|
-| A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB |
-| A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen |
-| A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them |
-| A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content |
-| A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change |
-| A-06 | S3 | Assessment | The same name is repeated three times in the header stack |
-| A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder |
-| A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes |
-| A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips |
-| A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row |
-| A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu |
-| A-12 | S3 | Tutor | Save session and Play reply use pill buttons |
-| A-13 | S3 | Tutor | Recording shows no level, timer or limit |
-| A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding |
-| A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour |
-| A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border |
-| A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp |
-| A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons |
-| A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) |
-| A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice |
-| A-21 | S3 | Library | Title uses the web page title size |
-| A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress |
-| A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time |
-| A-24 | S3 | Review session | Save failure text is not in the error colour |
-| A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers |
-| A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review |
-| A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors |
-| A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card |
-| A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle |
-| A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text |
-| A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal |
-| A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour |
-| A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout |
-| A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader |
-| A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture |
+| ID | Sev | Screen | Defect | Status |
+|---|---|---|---|---|
+| A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB | Open |
+| A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Open |
+| A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them | Open |
+| A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Open |
+| A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Open |
+| A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Open |
+| A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Open |
+| A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes | Open |
+| A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Open |
+| A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row | Open |
+| A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Open |
+| A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Open |
+| A-13 | S3 | Tutor | Recording shows no level, timer or limit | Open |
+| A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Open |
+| A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Open |
+| A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Open |
+| A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Open |
+| A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Open |
+| A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) | Open |
+| A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice | Open |
+| A-21 | S3 | Library | Title uses the web page title size | Open |
+| A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Open |
+| A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Open |
+| A-24 | S3 | Review session | Save failure text is not in the error colour | Open |
+| A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Open |
+| A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Open |
+| A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Open |
+| A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card | Fixed |
+| A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle | Fixed |
+| A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text | Fixed |
+| A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal | Open |
+| A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour | Open |
+| A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Open |
+| A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader | Open |
+| A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture | Open |
 
 ## Shell and navigation
 
@@ -444,6 +454,7 @@ start with `app/` or `docs/`. Line numbers refer to `c673747`.
 - **Code:** `AccountPanel.kt:285`, `AccountPanel.kt:340-383`
 - **Expected:** After "Create account", the age confirmation and Register
   button sit directly under the email and password fields.
+- **Status:** Fixed. The age confirmation, Register and Back to sign in now take the place of the sign-in actions, directly under the fields and above the privacy card. `app/src/test/java/dev/fifthbrain/AccountFormsTest.kt` checks their order against the Password field and the privacy card.
 - **Actual:** Create account hides Sign in, but the age checkbox, Register
   and Back to sign in are emitted after the Privacy and retention card. On a
   phone they land below two paragraphs of retention text and usually below
@@ -458,6 +469,7 @@ start with `app/` or `docs/`. Line numbers refer to `c673747`.
 - **Expected:** The whole row "I confirm I am 18 or older." is one
   toggleable control with a checkbox role, so tapping the text toggles it
   and TalkBack reads the label with the state.
+- **Status:** Fixed. The row is one `toggleable` node with the checkbox role and a 48 dp minimum height, and the `Checkbox` has no click handler of its own. `app/src/test/java/dev/fifthbrain/AccountFormsTest.kt` checks the single labelled checkbox node and that tapping the label toggles it and gates Register.
 - **Actual:** A `Row` holds a `Checkbox` and a separate `Text` aligned with
   a top padding. Tapping the text does nothing, and TalkBack focuses the
   checkbox and the text as separate nodes, so the checkbox is announced
@@ -472,6 +484,7 @@ start with `app/` or `docs/`. Line numbers refer to `c673747`.
 - **Code:** `AccountPanel.kt:221-231`, `AccountPanel.kt:232-275`
 - **Expected:** The deletion warning on a card outlined in `error`, and the
   confirm action in the error colour.
+- **Status:** Fixed. The warning, password field, Confirm deletion and Cancel sit on one card outlined in `error`, under a "Delete account" title in `error`. Confirm deletion is filled with `error` and `onError` text, and Cancel is a full-width outlined button. `app/src/test/java/dev/fifthbrain/AccountFormsTest.kt` samples the button fill and the card border.
 - **Actual:** The warning is two plain `Text`s with no card. "Confirm
   deletion" is a filled primary (blue) button, the same style as Sign in and
   Export data, so the irreversible action looks like a normal one. Cancel is

@@ -232,6 +232,11 @@ The journey also verified saving, card review, reopening and sign-out.
   deletion are full-width 48 dp buttons. A progress bar shows while a request
   runs. Failures use the error colour and other notices use secondary text.
   The privacy and retention notes sit on a card in muted body text.
+  While registering, the 18+ confirmation is one toggleable checkbox row
+  (label included, 48 dp tall), followed by Register and Back to sign in,
+  all above the privacy card. Deletion confirmation puts the warning,
+  password, an error-filled Confirm deletion and an outlined Cancel on one
+  card outlined in the error colour.
 - Library puts flashcard entry on a New card form card and shows saved cards,
   worksheet topics and the empty state as cards. Tapping a topic card fills
   in the question. Learn has its own file. Its topic form sits on a card and
@@ -259,9 +264,8 @@ The journey also verified saving, card review, reopening and sign-out.
   Material colours, type and shapes: flashcard review (Review.kt, raw 20 dp,
   18 dp and 12 dp spacing, default buttons), answer grading (Grading.kt, raw
   dp padding and Material ElevatedCard rows), the Worksheets and Answer grading switch
-  (plain text buttons), the Tutor "Sign in to chat" button, the account
-  deletion warning and Cancel action, the blocked-account notices with their
-  Export data button, and the registration age checkbox row. Lesson detail
+  (plain text buttons), the Tutor "Sign in to chat" button and the
+  blocked-account notices with their Export data button. Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
   used anywhere.
 - Light mode has no visual checks. All Robolectric colour assertions use the
@@ -283,3 +287,7 @@ The journey also verified saving, card review, reopening and sign-out.
 - The [Android UI flow audit](ui-audit/android.md) files 35 defects
   against the Stitch reference screens, with severity, evidence and code
   references. `tools/test_ui_audit.py` checks its structure and references.
+  A-29 (age checkbox label outside the toggle), A-28 (registration
+  controls below the privacy card) and A-30 (deletion confirmation styled
+  as a normal action) are fixed and covered by `AccountFormsTest`. The
+  other 32 stay open, and the test checks that each fixed entry names its test.

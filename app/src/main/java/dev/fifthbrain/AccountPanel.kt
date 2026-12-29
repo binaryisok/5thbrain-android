@@ -4,11 +4,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.Spacing
 import io.ktor.client.HttpClient
 import java.net.URI
@@ -109,6 +113,19 @@ internal fun AccountPanel(
                     message = "Export saved."
                 }
         }
+
+    val passwordField: @Composable () -> Unit = {
+        OutlinedTextField(
+            password,
+            { password = it },
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
+            singleLine = true,
+            label = { Text("Password") },
+            shape = MaterialTheme.shapes.medium,
+            visualTransformation = PasswordVisualTransformation(),
+        )
+    }
 
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(Spacing.s5),
@@ -230,49 +247,57 @@ internal fun AccountPanel(
                     }
                 }
             } else {
-                Text(
-                    "Deletion signs you out everywhere. You have $GRACE_DAYS days to restore your account before permanent deletion. If requested now, the estimated deadline is ${Instant.now().plus(GRACE_DAYS,ChronoUnit.DAYS).display()}."
-                )
-                Text("Enter your password to retrieve the exact deadline after deletion.")
-            }
-        }
-        if (current == null || confirming) {
-            OutlinedTextField(
-                password,
-                { password = it },
-                Modifier.fillMaxWidth(),
-                enabled = !busy,
-                singleLine = true,
-                label = { Text("Password") },
-                shape = MaterialTheme.shapes.medium,
-                visualTransformation = PasswordVisualTransformation(),
-            )
-        }
-        if (current != null && confirming) {
-            Button(
-                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                shape = MaterialTheme.shapes.medium,
-                enabled = !busy && password.isNotEmpty(),
-                onClick = {
-                    request {
-                        server = origin
-                        email = current.email
-                        privacy.delete(current, api, password) { change(null) }
+                // Irreversible action: warning, password and confirm share one error-outlined card.
+                StudyCard(border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)) {
+                    Text(
+                        "Delete account",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Text(
+                        "Deletion signs you out everywhere. You have $GRACE_DAYS days to restore your account before permanent deletion. If requested now, the estimated deadline is ${Instant.now().plus(GRACE_DAYS,ChronoUnit.DAYS).display()}.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        "Enter your password to retrieve the exact deadline after deletion.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    passwordField()
+                    Button(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                        shape = MaterialTheme.shapes.medium,
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                        enabled = !busy && password.isNotEmpty(),
+                        onClick = {
+                            request {
+                                server = origin
+                                email = current.email
+                                privacy.delete(current, api, password) { change(null) }
+                            }
+                        },
+                    ) {
+                        Text("Confirm deletion")
                     }
-                },
-            ) {
-                Text("Confirm deletion")
-            }
-            TextButton(
-                enabled = !busy,
-                onClick = {
-                    confirming = false
-                    password = ""
-                },
-            ) {
-                Text("Cancel")
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                        shape = MaterialTheme.shapes.medium,
+                        enabled = !busy,
+                        onClick = {
+                            confirming = false
+                            password = ""
+                        },
+                    ) {
+                        Text("Cancel")
+                    }
+                }
             }
         }
+        if (current == null) passwordField()
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (message.isNotEmpty())
             Text(
@@ -329,31 +354,23 @@ internal fun AccountPanel(
                 Text("Create account")
             }
         }
-        if (blocked != null) {
-            Text(
-                "Your data is available for export until permanent deletion. Save the file somewhere private."
-            )
-            OutlinedButton(enabled = ready, onClick = { export.launch("account.json") }) {
-                Text("Export data")
-            }
-        }
-        StudyCard {
-            Text("Privacy and retention", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (registering) {
-            Row {
-                Checkbox(adult, { adult = it }, enabled = !busy)
-                Text("I confirm I am 18 or older.", Modifier.padding(top = Spacing.s3))
+        if (current == null && registering) {
+            // The whole row is one checkbox control so the label is tappable and read with the
+            // state.
+            Row(
+                Modifier.fillMaxWidth()
+                    .heightIn(min = Spacing.s12)
+                    .toggleable(
+                        value = adult,
+                        enabled = !busy,
+                        role = Role.Checkbox,
+                        onValueChange = { adult = it },
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+            ) {
+                Checkbox(adult, null, enabled = !busy)
+                Text("I confirm I am 18 or older.", style = MaterialTheme.typography.bodyLarge)
             }
             Button(
                 modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
@@ -380,6 +397,27 @@ internal fun AccountPanel(
             ) {
                 Text("Back to sign in")
             }
+        }
+        if (blocked != null) {
+            Text(
+                "Your data is available for export until permanent deletion. Save the file somewhere private."
+            )
+            OutlinedButton(enabled = ready, onClick = { export.launch("account.json") }) {
+                Text("Export data")
+            }
+        }
+        StudyCard {
+            Text("Privacy and retention", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -1,17 +1,20 @@
 package dev.fifthbrain
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.fifthbrain.theme.Spacing
 
+/** A static card. Pass [border] to outline it, for example in the error colour. */
 @Composable
-internal fun StudyCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun StudyCard(border: BorderStroke? = null, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = MaterialTheme.shapes.large,
+        border = border,
     ) {
         StudyCardBody(content)
     }

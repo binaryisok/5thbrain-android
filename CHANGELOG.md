@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Registration: the 18+ confirmation is one checkbox control, so tapping
+  its label toggles it and TalkBack reads the label with the state. The
+  confirmation and Register button now sit directly under the fields,
+  above the privacy notes.
+- Account deletion: the warning, password and actions share a card
+  outlined in red, and Confirm deletion is a red button.
+
 ## 1.0.0 (2026-12-29)
 
 First Android release for API 26 and later. Install the signed APK from

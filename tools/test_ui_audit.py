@@ -1,7 +1,8 @@
 """Structure checks for docs/ui-audit/android.md.
 
 Every defect needs an ID, a severity and a reference, appears once in the
-summary table, and points only at files and line ranges that exist.
+summary table, and points only at files and line ranges that exist. A fixed
+defect has a Status line naming an existing test, and the summary agrees.
 """
 
 import re
@@ -13,6 +14,8 @@ AUDIT = ROOT / "docs" / "ui-audit" / "android.md"
 SOURCES = ROOT / "app" / "src" / "main" / "java" / "dev" / "fifthbrain"
 HEADING = re.compile(r"^### (A-\d{2}) · .+$", re.M)
 SUMMARY_ROW = re.compile(r"^\| (A-\d{2}) \| (S[123]) \|", re.M)
+SUMMARY_STATUS = re.compile(r"^\| (A-\d{2}) \| S[123] \|.*\| (Open|Fixed) \|$", re.M)
+TEST_REF = re.compile(r"`(app/src/(?:test|androidTest)/[\w./-]+Test\.kt)`")
 FIELD = re.compile(r"^- \*\*(\w+):\*\* (.+)$", re.M)
 CODE_REF = re.compile(r"`([\w./-]+\.(?:kt|xml|png|sh|yml))(?::(\d+)(?:-(\d+))?)?`")
 
@@ -50,6 +53,21 @@ class AuditTests(unittest.TestCase):
         summary = dict(SUMMARY_ROW.findall(self.text))
         body = {d: f["Severity"] for d, f in self.defects}
         self.assertEqual(summary, body)
+
+    def test_fixed_defects_name_a_test_and_match_the_summary(self):
+        summary = dict(SUMMARY_STATUS.findall(self.text))
+        self.assertEqual(set(summary), {d for d, _ in self.defects})
+        for defect, fields in self.defects:
+            with self.subTest(defect=defect):
+                status = fields.get("Status", "")
+                fixed = status.startswith("Fixed.")
+                self.assertEqual(summary[defect], "Fixed" if fixed else "Open")
+                if status:
+                    self.assertTrue(fixed, status)
+                    tests = TEST_REF.findall(status)
+                    self.assertTrue(tests, "a fixed defect names its test")
+                    for test in tests:
+                        self.assertTrue((ROOT / test).is_file(), test)
 
     def test_code_and_evidence_references_exist(self):
         refs = CODE_REF.findall(self.text)
