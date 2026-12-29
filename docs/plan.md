@@ -87,8 +87,8 @@ The local store and environment file stay in
 release job. It removes the temporary store before uploading the APK.
 
 The default `http://10.0.2.2:8080` uses the emulator host alias and the
-local development port from network/contract.json. This port is an
-assumption pending live verification. Use disposable test credentials only.
+local development port from network/contract.json. The live Compose stack instead exposes
+port 18080 on its host. Use disposable test credentials only.
 Set `-PAPI_BASE_URL`, the environment variable of the same name, or the
 Actions repository variable for another origin. HTTPS builds disable
 cleartext. See [release checks](runbook.md) for commands.
@@ -101,11 +101,40 @@ cleartext. See [release checks](runbook.md) for commands.
 - Room 6 adds opt-in tutor text storage. Device tests exercise SQLCipher
   migration, sign-out, new card grading and session saves on the same database,
   persistence after reopen and another wipe. Authentication stays in memory.
-- Live stack verification remains open. Docker Compose lists no project on
-  this box, localhost port 8080 refuses connections, and no local emulator
-  is attached. Run the stack journey when the backend is available.
+- The published 1.0.0 APK was not retested against the live stack. Live
+  qualification used a debug build with an explicit origin.
 - Physical device installation, offline review in airplane mode, voice,
   upgrade and thermal-stable Pixel 6 API 35 timing remain unverified.
   CI retains the ten-launch cold-start benchmark. The physical median
   budget is 1500 ms. [CI run 52549042021](https://github.com/binaryisok/5thbrain-android/actions/runs/52549042021)
   measured a 539.2 ms median and 590.5 ms p90 on the emulator.
+
+### Live platform qualification · 2026-12-29
+
+All eight services passed health checks on this box. The platform's own
+end-to-end test rejected registration without attestation (422), registered
+an adult with the Android client surface, signed in, verified the account,
+streamed three tutor deltas followed by done, and rendered a PDF. At backend
+revision `04748d7`, Compose omitted the PDF container's required
+`PDF_HMAC_SECRET`. We passed the generated value at startup without
+changing service sources.
+
+This box lacks KVM and an installed emulator. The [Android journey](https://github.com/binaryisok/5thbrain-android/actions/runs/52552967165)
+ran on an API 35 Pixel 6 emulator in GitHub Actions with its own eight-service
+stack at the [same pinned revisions](../tools/live-platform.sh). The debug
+APK at `0060eee` used `http://10.0.2.2:18080`. The app communicated with the
+real backend and orchestration service. The stack simulated the upstream
+model provider, so this verifies transport and rendering only for that reply.
+
+1. Registration stayed disabled until the 18+ checkbox was selected.
+   Registration and sign-in opened the [Worksheets landing screen](evidence/signed-in-home.png).
+2. The generated Ktor bindings exchanged a text question and a completed
+   [tutor reply](evidence/tutor-reply.png) over `/v1/tutor`.
+3. The test saved the chat locally, created a Force card, revealed “ma”,
+   graded it Good, reached “All caught up” and reopened the saved session.
+   The emulator stayed connected throughout.
+4. After sign-out, the test verified an empty library and empty saved sessions.
+
+A separate JVM WebSocket test covers drain, auth-first reconnect, cursor
+resume, pending turn retry and duplicate suppression. The live run did
+not induce a disconnect. Physical device checks remain open as listed above.

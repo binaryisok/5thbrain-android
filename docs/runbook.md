@@ -48,6 +48,27 @@ Check for “jar verified” even with the expected self-signed warning.
 Without signing variables Gradle can build unsigned release variants.
 Never distribute those, debug builds or the debug-signed benchmark target.
 
+## Live platform journey
+
+Run the **Live Android journey** workflow on main with
+`gh workflow run live.yml`. It builds a debug APK, starts eight services
+on the runner and installs the app and instrumentation on an API 35 emulator.
+The platform supplies its own simulated model provider. The workflow uses
+the service revisions in `tools/live-platform.sh` and passes the generated
+PDF HMAC variable to the renderer through Compose at runtime.
+
+For a clean emulator with the same stack already healthy on host port 18080,
+run the following from the Android checkout. This creates a disposable
+account and clears local study data on logout.
+
+```sh
+./gradlew -PAPI_BASE_URL=http://10.0.2.2:18080 :app:assembleDebug :app:assembleDebugAndroidTest
+tools/release-journey.sh stack debug
+```
+
+The script writes two PNGs to `docs/evidence/`. CI publishes them in the
+`live-journey` artifact. Check the images before committing evidence.
+
 ## Signed emulator journey
 
 Use a clean API 35 emulator with the test stack on host port 8080.
