@@ -72,50 +72,54 @@ class NetworkTest {
     @Test
     fun authBeforeAnyTrafficEvenOnResume() = runBlocking {
         withTimeout(5000) {
-            val auth = Frame.Text(UUID.randomUUID().toString())
-            val resume = Frame.Text(UUID.randomUUID().toString())
-            val protocol =
-                object : TutorProtocol<Int> {
-                    override fun auth() = auth
-
-                    override suspend fun authenticate(incoming: ReceiveChannel<Frame>) {
-                        incoming.receive()
-                    }
-
-                    override fun resume(after: Int): Frame {
-                        assertEquals(7, after)
-                        return resume
-                    }
-
-                    override fun question(value: Question) =
-                        Frame.Text(value.clientMessageId.toString())
-
-                    override suspend fun heartbeat(send: suspend (Frame) -> Unit) =
-                        awaitCancellation()
-
-                    override fun decode(frame: Frame) = TutorUpdate(7, "x", null)
-                }
-            val socket = TutorSocket(protocol)
-            val q = Question("Force")
+            val token = UUID.randomUUID().toString()
+            val socket = TutorSocket()
+            val id = UUID.randomUUID().toString()
             val questions = Channel<Question>(1)
-            questions.send(q)
+            questions.send(TextTurn("Force", id))
             var output = ""
             repeat(2) { round ->
                 val input = Channel<Frame>()
-                val sent = Channel<Frame>(10)
+                val sent = Channel<String>(10)
                 val job = launch {
-                    socket.exchange(input, { sent.send(it) }, questions) { output += it }
+                    socket.exchange(
+                        token,
+                        input,
+                        { sent.send((it as Frame.Text).readText()) },
+                        questions,
+                    ) {
+                        if (it is Delta) output += it.data
+                    }
                 }
-                assertSame(auth, sent.receive())
+                val cursor = if (round == 0) "" else ""","last_event_id":7"""
+                assertEquals(
+                    """{"type":"auth","access_token":"$token","conversation_id":"${socket.conversation}"$cursor}""",
+                    sent.receive(),
+                )
                 yield()
                 assertTrue(sent.tryReceive().isFailure)
-                input.send(Frame.Text(""))
-                if (round == 1) assertSame(resume, sent.receive())
-                assertEquals(
-                    q.clientMessageId.toString(),
-                    (sent.receive() as Frame.Text).readText(),
+                input.send(
+                    Frame.Text("""{"type":"ready","conversation_id":"${socket.conversation}"}""")
                 )
-                if (round == 0) input.send(Frame.Text(""))
+                assertEquals(
+                    """{"type":"text","text":"Force","client_message_id":"$id"}""",
+                    sent.receive(),
+                )
+                input.send(
+                    Frame.Text(
+                        """{"type":"delta","client_message_id":"$id","event_id":7,"data":"x"}"""
+                    )
+                )
+                if (round == 1) {
+                    questions.send(VoiceTurn("AAE=", "v"))
+                    input.send(
+                        Frame.Text("""{"type":"done","client_message_id":"$id","event_id":8}""")
+                    )
+                    assertEquals(
+                        """{"type":"voice","audio":"AAE=","client_message_id":"v"}""",
+                        sent.receive(),
+                    )
+                }
                 input.close()
                 job.join()
             }

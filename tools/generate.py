@@ -12,10 +12,14 @@ methods = []
 
 def model(name, schema):
     props = schema['properties']
-    assert set(props) == set(schema['required'])
+    assert set(schema['required']) <= set(props)
     fields = []
     for key, spec in props.items():
         typ = {'integer': 'Int', 'string': 'String', 'object': 'JsonObject'}[spec['type']]
+        if 'properties' in spec:
+            typ = model(name + key.title(), spec)
+        if key not in schema['required']:
+            typ += '? = null'
         if 'enum' in spec:
             typ = name + key.title()
             models[typ] = 'enum class %s { %s }' % (typ, ', '.join(spec['enum']))
@@ -32,7 +36,11 @@ def schema(body):
 model('ApiError', api['components']['schemas']['ApiError'])
 for path, operations in api['paths'].items():
     for verb, op in operations.items():
-        name = {'/v1/jobs': 'createJob', '/v1/jobs/{id}': 'getJob'}.get(path, path.split('/')[-1])
+        if '101' in op['responses']:
+            assert path == '/v1/tutor'
+            methods.append('    val tutorUrl = "wss://" + origin.removePrefix("https://") + "' + path + '"')
+            continue
+        name = {'/v1/evaluations/{id}':'evaluation', '/v1/pdfs/{id}':'pdf', '/v1/jobs' : 'createJob', '/v1/jobs/{id}': 'getJob'}.get(path, path.split('/')[-1])
         args, lines = [], []
         if op.get('security'):
             assert op['security'] == [{'bearerAuth': []}]

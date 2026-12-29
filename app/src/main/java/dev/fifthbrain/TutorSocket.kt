@@ -2,71 +2,169 @@ package dev.fifthbrain
 
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
-import io.ktor.websocket.Frame
+import io.ktor.websocket.*
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.selects.select
+import kotlinx.serialization.*
+import kotlinx.serialization.json.*
 
-// Internal conversation state. Only the backend codec can define wire fields and framing.
-class Question(val text: String, val clientMessageId: UUID = UUID.randomUUID())
+@Serializable sealed interface ClientFrame
 
-interface TutorProtocol<Cursor> {
-    fun auth(): Frame
+@Serializable
+@SerialName("auth")
+class Auth(val access_token: String, val conversation_id: String, val last_event_id: Int? = null) :
+    ClientFrame
 
-    suspend fun authenticate(incoming: ReceiveChannel<Frame>)
-
-    fun resume(after: Cursor): Frame
-
-    fun question(value: Question): Frame
-
-    suspend fun heartbeat(send: suspend (Frame) -> Unit)
-
-    fun decode(frame: Frame): TutorUpdate<Cursor>
+@Serializable
+sealed interface Question : ClientFrame {
+    val client_message_id: String
 }
 
-data class TutorUpdate<Cursor>(val cursor: Cursor?, val delta: String?, val accepted: UUID?)
+@Serializable
+@SerialName("text")
+class TextTurn(val text: String, override val client_message_id: String) : Question
 
-class TutorSocket<Cursor>(private val protocol: TutorProtocol<Cursor>) {
-    private var last: Cursor? = null
-    private val pending = java.util.concurrent.ConcurrentHashMap<UUID, Question>()
+@Serializable
+@SerialName("voice")
+class VoiceTurn(val audio: String, override val client_message_id: String) : Question
 
-    suspend fun connect(
-        http: HttpClient,
-        url: String,
-        questions: ReceiveChannel<Question>,
-        append: (String) -> Unit,
-    ) {
-        require(url.startsWith("wss://"))
-        http.webSocket(url) { exchange(incoming, { send(it) }, questions, append) }
+@Serializable sealed interface Reply
+
+@Serializable @SerialName("ready") class Ready(val conversation_id: String) : Reply
+
+@Serializable @SerialName("drain") object Drain : Reply
+
+@Serializable
+@SerialName("error")
+class TutorError(
+    val code: String,
+    val message: String,
+    val details: JsonObject,
+    val request_id: String,
+) : Reply
+
+@Serializable
+sealed interface Event : Reply {
+    val event_id: Int
+    val client_message_id: String
+}
+
+@Serializable
+@SerialName("delta")
+class Delta(override val event_id: Int, override val client_message_id: String, val data: String) :
+    Event
+
+@Serializable
+@SerialName("transcript")
+class Transcript(
+    override val event_id: Int,
+    override val client_message_id: String,
+    val data: String,
+) : Event
+
+@Serializable
+@SerialName("audio")
+class Audio(override val event_id: Int, override val client_message_id: String, val data: String) :
+    Event
+
+@Serializable
+@SerialName("done")
+class Done(override val event_id: Int, override val client_message_id: String) : Event
+
+@Serializable
+@SerialName("failed")
+class Failed(override val event_id: Int, override val client_message_id: String) : Event
+
+fun interface TutorConnection {
+    suspend fun stream(questions: ReceiveChannel<Question>, emit: (Reply) -> Unit)
+}
+
+private class Expired : Exception()
+
+class TutorSocket(val conversation: String = UUID.randomUUID().toString()) {
+    private var cursor: Int? = null
+    private var pending: Question? = null
+
+    fun connection(http: HttpClient, session: Session) = TutorConnection { questions, emit ->
+        var refreshed = false
+        while (true) {
+            val (url, token) = session.call { tutorUrl to it }
+            try {
+                var drained = false
+                http.webSocket(url) {
+                    drained = exchange(token, incoming, { send(it) }, questions, emit)
+                }
+                if (!drained) return@TutorConnection
+                delay(1000)
+            } catch (e: Expired) {
+                if (refreshed) throw e
+                session.rotate(token)
+                refreshed = true
+            }
+        }
     }
 
     internal suspend fun exchange(
+        token: String,
         incoming: ReceiveChannel<Frame>,
         send: suspend (Frame) -> Unit,
         questions: ReceiveChannel<Question>,
-        append: (String) -> Unit,
-    ) = coroutineScope {
-        send(protocol.auth())
-        protocol.authenticate(incoming)
-        last?.let { send(protocol.resume(it)) }
-        pending.values.forEach { send(protocol.question(it)) }
-        val heartbeat = launch { protocol.heartbeat(send) }
-        val writer = launch {
-            for (q in questions) {
-                pending[q.clientMessageId] = q
-                send(protocol.question(q))
+        emit: (Reply) -> Unit,
+    ): Boolean {
+        suspend fun write(frame: ClientFrame) = send(Frame.Text(Json.encodeToString(frame)))
+        fun parse(frame: Frame): Reply {
+            val reply = Json.decodeFromString<Reply>((frame as Frame.Text).readText())
+            if (reply is TutorError && reply.code == "UNAUTHORIZED") throw Expired()
+            return reply
+        }
+        write(Auth(token, conversation, cursor))
+        val ready = withTimeoutOrNull(10000) { parse(incoming.receive()) }
+        check(ready is Ready && ready.conversation_id == conversation)
+        pending?.let { write(it) }
+        var draining = false
+        var open = true
+        while (open) {
+            select<Unit> {
+                incoming.onReceiveCatching { result ->
+                    val frame = result.getOrNull()
+                    if (frame == null) {
+                        open = false
+                        return@onReceiveCatching
+                    }
+                    when (val reply = parse(frame)) {
+                        is Ready -> error("Unexpected ready")
+                        Drain -> draining = true
+                        is TutorError -> {
+                            if (reply.code == "BUSY" && !draining) {
+                                delay(1500)
+                                pending?.let { write(it) }
+                            } else {
+                                pending = null
+                                emit(reply)
+                            }
+                        }
+                        is Event -> {
+                            if (reply.event_id > (cursor ?: 0)) {
+                                emit(reply)
+                                cursor = reply.event_id
+                            }
+                            if (
+                                (reply is Done || reply is Failed) &&
+                                    reply.client_message_id == pending?.client_message_id
+                            )
+                                pending = null
+                        }
+                    }
+                }
+                if (!draining && pending == null)
+                    questions.onReceive {
+                        pending = it
+                        write(it)
+                    }
             }
         }
-        try {
-            for (frame in incoming) {
-                val update = protocol.decode(frame)
-                update.accepted?.let { pending.remove(it) }
-                update.delta?.let(append)
-                update.cursor?.let { last = it }
-            }
-        } finally {
-            writer.cancel()
-            heartbeat.cancel()
-        }
+        return draining
     }
 }

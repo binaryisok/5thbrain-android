@@ -13,7 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
-fun Library(dao: Cards, account: StudyAccount? = null) {
+fun Library(dao: Cards, account: StudyAccount? = null, explain: (String) -> Unit = {}) {
     val history =
         if (account == null) emptyList()
         else
@@ -114,6 +114,8 @@ fun Library(dao: Cards, account: StudyAccount? = null) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(card.prompt, style = MaterialTheme.typography.titleMedium)
                                 Text(card.answer)
+                                if (account != null)
+                                    TextButton({ explain(card.prompt) }) { Text("Ask tutor") }
                             }
                         }
                     }

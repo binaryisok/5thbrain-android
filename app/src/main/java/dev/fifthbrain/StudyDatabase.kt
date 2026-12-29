@@ -30,7 +30,7 @@ interface Cards {
     @Insert suspend fun add(card: Card): Long
 }
 
-@Database(entities = [Card::class, Worksheet::class], version = 3)
+@Database(entities = [Card::class, Worksheet::class, Evaluation::class], version = 4)
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun worksheets(): Worksheets
 
@@ -47,6 +47,7 @@ abstract class StudyDatabase : RoomDatabase() {
                         )
                     },
                     androidx.room.migration.Migration(2, 3) { db -> db.execSQL(CREATE_WORKSHEETS) },
+                    androidx.room.migration.Migration(3, 4) { db -> db.execSQL(CREATE_EVALUATIONS) },
                 )
                 .build()
     }

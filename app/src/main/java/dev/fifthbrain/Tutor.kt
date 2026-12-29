@@ -1,194 +1,234 @@
 package dev.fifthbrain
 
 import android.Manifest
-import android.media.MediaPlayer
-import android.media.MediaRecorder
+import android.annotation.SuppressLint
+import android.media.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import java.io.File
-import kotlinx.coroutines.CancellationException
+import java.io.ByteArrayOutputStream
+import java.util.Base64
+import java.util.UUID
+import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ReceiveChannel
 
-@Suppress("DEPRECATION")
-private class VoiceNote(private val directory: File) {
-    private var recorder: MediaRecorder? = null
-    private var player: MediaPlayer? = null
-    private var file: File? = null
-
-    fun record() {
-        clear()
-        val output = File.createTempFile("note", ".m4a", directory)
-        file = output
-        val device = MediaRecorder()
-        recorder = device
-        device.setAudioSource(MediaRecorder.AudioSource.MIC)
-        device.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-        device.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-        device.setOutputFile(output.absolutePath)
-        device.prepare()
-        device.start()
-    }
-
-    fun finish() {
-        requireNotNull(recorder).stop()
-        recorder?.release()
-        recorder = null
-    }
-
-    fun play(done: () -> Unit) {
-        val device = MediaPlayer()
-        player = device
-        device.setDataSource(requireNotNull(file).absolutePath)
-        device.setOnCompletionListener {
-            stopPlaying()
-            done()
-        }
-        device.setOnErrorListener { _, _, _ ->
-            stopPlaying()
-            done()
-            true
-        }
-        device.prepare()
-        device.start()
-    }
-
-    fun stopPlaying() {
-        player?.release()
-        player = null
-    }
-
-    fun clear() {
-        stopPlaying()
-        recorder?.release()
-        recorder = null
-        file?.delete()
-        file = null
-    }
-}
-
-@Composable
-fun Tutor(connection: TutorConnection? = null) {
-    val context = LocalContext.current
-    val note = remember { VoiceNote(context.cacheDir) }
-    var recording by remember { mutableStateOf(false) }
-    var ready by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("") }
-    fun reset() {
-        note.clear()
-        ready = false
-        recording = false
-        playing = false
-    }
-    LifecycleStartEffect(note) { onStopOrDispose { reset() } }
-    fun audio(block: () -> Unit) {
-        message = ""
-        try {
-            block()
-        } catch (e: Exception) {
-            reset()
-            message = "Audio unavailable. Try again."
-        }
-    }
-    val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            if (it)
-                audio {
-                    note.record()
-                    ready = false
-                    recording = true
-                }
-            else message = "Microphone permission is needed to record."
-        }
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("Tutor", style = MaterialTheme.typography.headlineMedium)
-        if (connection != null) Conversation(connection)
-        else
-            Text(
-                "Tutor connection unavailable. Record and replay a practice question locally. Leaving this screen discards the recording."
+@SuppressLint("MissingPermission")
+private suspend fun capture(remaining: () -> Boolean): ByteArray =
+    withContext(Dispatchers.IO) {
+        val mono = AudioFormat.CHANNEL_IN_MONO
+        val pcm = AudioFormat.ENCODING_PCM_16BIT
+        val input =
+            AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                16000,
+                mono,
+                pcm,
+                maxOf(8192, AudioRecord.getMinBufferSize(16000, mono, pcm)),
             )
-        Button(
-            enabled = !playing,
-            onClick = {
-                if (recording)
-                    audio {
-                        note.finish()
-                        recording = false
-                        ready = true
-                    }
-                else permission.launch(Manifest.permission.RECORD_AUDIO)
-            },
-        ) {
-            Text(if (recording) "Finish recording" else "Record question")
-        }
-        if (ready) {
-            OutlinedButton({
-                audio {
-                    if (playing) {
-                        note.stopPlaying()
-                        playing = false
-                    } else {
-                        playing = true
-                        note.play { playing = false }
-                    }
-                }
-            }) {
-                Text(if (playing) "Stop playback" else "Play question")
+        try {
+            input.startRecording()
+            val buffer = ByteArray(3200)
+            val output = ByteArrayOutputStream()
+            while (remaining() && output.size() < 1920000) {
+                ensureActive()
+                val n = input.read(buffer, 0, minOf(buffer.size, 1920000 - output.size()))
+                check(n > 0)
+                output.write(buffer, 0, n)
             }
-            TextButton({ reset() }) { Text("Discard") }
+            output.toByteArray()
+        } finally {
+            input.release()
         }
-        Text(message)
     }
-}
 
-fun interface TutorConnection {
-    suspend fun stream(questions: ReceiveChannel<Question>, append: (String) -> Unit)
-}
+private suspend fun play(bytes: ByteArray) =
+    withContext(Dispatchers.IO) {
+        val output =
+            AudioTrack.Builder()
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setSampleRate(24000)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .build()
+                )
+                .setBufferSizeInBytes(
+                    maxOf(
+                        12000,
+                        AudioTrack.getMinBufferSize(
+                            24000,
+                            AudioFormat.CHANNEL_OUT_MONO,
+                            AudioFormat.ENCODING_PCM_16BIT,
+                        ),
+                    )
+                )
+                .build()
+        try {
+            output.play()
+            var offset = 0
+            while (offset < bytes.size) {
+                ensureActive()
+                val n = output.write(bytes, offset, minOf(4800, bytes.size - offset))
+                check(n > 0)
+                offset += n
+            }
+            while (output.playbackHeadPosition < offset / 2) delay(30)
+        } finally {
+            output.release()
+        }
+    }
 
 @Composable
-private fun Conversation(connection: TutorConnection) {
-    val questions = remember(connection) { Channel<Question>(8) }
-    var draft by remember { mutableStateOf("") }
+fun Tutor(connection: TutorConnection, initial: String = "") {
+    val questions = remember(connection) { Channel<Question>(1) }
+    var draft by remember { mutableStateOf(initial) }
     var transcript by remember(connection) { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     var disconnected by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var recording by remember { mutableStateOf(false) }
+    var media by remember { mutableStateOf<Job?>(null) }
+    val audio = remember { ByteArrayOutputStream() }
+    var playback by remember { mutableStateOf<ByteArray?>(null) }
+    val scope = rememberCoroutineScope()
+    fun submit(q: Question, label: String) {
+        if (questions.trySend(q).isSuccess) {
+            busy = true
+            message = ""
+            transcript += "\nYou · $label\n"
+            audio.reset()
+            playback = null
+            draft = ""
+        }
+    }
+    LifecycleStartEffect(connection) {
+        onStopOrDispose {
+            media?.cancel()
+            recording = false
+        }
+    }
+    val permission =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+            if (!allowed) message = "Microphone permission is needed to record."
+            else {
+                recording = true
+                media =
+                    scope.launch {
+                        try {
+                            val bytes = capture { recording }
+                            if (bytes.isNotEmpty())
+                                submit(
+                                    VoiceTurn(
+                                        Base64.getEncoder().encodeToString(bytes),
+                                        UUID.randomUUID().toString(),
+                                    ),
+                                    "Voice question",
+                                )
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            message = "Recording failed."
+                        } finally {
+                            recording = false
+                            media = null
+                        }
+                    }
+            }
+        }
     LaunchedEffect(connection, retry) {
         disconnected = false
         try {
-            connection.stream(questions) { transcript += it }
+            connection.stream(questions) { reply ->
+                when (reply) {
+                    is Delta -> transcript += reply.data
+                    is Transcript -> transcript += "${reply.data}\n"
+                    is Audio -> {
+                        val chunk = Base64.getDecoder().decode(reply.data)
+                        if (audio.size() + chunk.size <= 16000000) audio.write(chunk)
+                        else message = "Audio reply too long."
+                    }
+                    is Done -> {
+                        busy = false
+                        if (audio.size() > 0) playback = audio.toByteArray()
+                    }
+                    is Failed -> {
+                        busy = false
+                        message = "Tutor turn failed."
+                    }
+                    is TutorError -> {
+                        busy = false
+                        message = "${reply.code} · ${reply.request_id}"
+                    }
+                    else -> Unit
+                }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            disconnected = true
+            message = "Connection lost. Reconnect or sign in again."
         }
         disconnected = true
     }
-    Text(transcript)
-    OutlinedTextField(draft, { draft = it }, label = { Text("Ask a question") })
-    if (disconnected) Button({ retry++ }) { Text("Reconnect") }
-    else
-        Button(
-            enabled = draft.isNotBlank(),
-            onClick = {
-                if (questions.trySend(Question(draft)).isSuccess) {
-                    transcript += "\nYou · $draft\n"
-                    draft = ""
-                }
-            },
-        ) {
-            Text("Send")
+    val scroll = rememberScrollState()
+    LaunchedEffect(transcript) { scroll.scrollTo(scroll.maxValue) }
+    Column(
+        Modifier.verticalScroll(scroll).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("Tutor", style = MaterialTheme.typography.headlineMedium)
+        Text(transcript)
+        OutlinedTextField(
+            draft,
+            { if (it.length <= 6000) draft = it },
+            label = { Text("Ask a question") },
+        )
+        if (disconnected) Button({ retry++ }) { Text("Reconnect") }
+        else {
+            Button(
+                enabled = !busy && media == null && draft.isNotBlank(),
+                onClick = { submit(TextTurn(draft, UUID.randomUUID().toString()), draft) },
+            ) {
+                Text("Send")
+            }
+            OutlinedButton(
+                enabled = !busy && (recording || (media == null && draft.isEmpty())),
+                onClick = {
+                    if (recording) recording = false
+                    else permission.launch(Manifest.permission.RECORD_AUDIO)
+                },
+            ) {
+                Text(if (recording) "Finish and send" else "Record and send (60 s max)")
+            }
         }
+        playback?.let { bytes ->
+            OutlinedButton(
+                enabled = media == null,
+                onClick = {
+                    media =
+                        scope.launch {
+                            try {
+                                play(bytes)
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                message = "Playback failed."
+                            } finally {
+                                media = null
+                            }
+                        }
+                },
+            ) {
+                Text("Play reply")
+            }
+        }
+        if (busy) LinearProgressIndicator()
+        Text(message)
+    }
 }

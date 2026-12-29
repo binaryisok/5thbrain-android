@@ -45,15 +45,29 @@ across sign-outs. Learn lists prior topics for repeat practice.
 
 ## Contracts
 
-The pinned [OpenAPI](https://github.com/binaryisok/website_backend/blob/a9da1aba080e432e8949b57d437400679dc58535/openapi.json)
+The pinned [OpenAPI](https://github.com/binaryisok/website_backend/blob/0721806c4e93c6a3942e65232567dca6c52fb9b1/openapi.json)
 in network/openapi.json has SHA-256
-`0392de1a62638bb9fb85fc610392dc7b2089ec5b32e5a314889fc51d49fd16bd`.
+`2600e99f492b94cbf6b28d9cbaf212904e4bf5623a6417bb8e7a90dd761879b0`.
 Replace it with a reviewed backend revision and run
 `python3 tools/generate.py` to regenerate app/generated/Backend.kt.
-The generator supports the flat required JSON objects, bearer operations
+The generator supports the JSON objects, bearer operations
 and header/UUID path parameters in this revision. CI checks regeneration.
 
-This revision covers auth, health and worksheet job submission/status.
-It provides no worksheet content, grading, lessons or remote deck routes.
-Tutor recordings are local previews. The streaming UI and socket ordering
-tests use injected transports pending the v2 endpoint and frame definitions.
+The [tutor schemas](https://github.com/binaryisok/website_backend/tree/0721806c4e93c6a3942e65232567dca6c52fb9b1/contracts/tutor)
+are mirrored in network/tutor. Open Tutor to start a conversation or draft
+a question from Learn or a library card. Review the draft before sending.
+Reconnect on the same screen to resume using the largest processed event ID
+and retry an unfinished turn with its original client message ID.
+Leaving Tutor ends the local conversation. OkHttp sends control pings every
+20 seconds. No JSON heartbeat exists in the published client schema.
+
+Voice requires microphone permission. Finish and send stops recording early.
+Recording sends automatically after 60 seconds. Input is 16 kHz mono signed
+PCM16, base64 encoded. Play reply uses 24 kHz PCM. Audio stays in memory.
+
+Answer grading saves the script, request key, job status and feedback in
+the account cache. Retry unconfirmed submissions explicitly. Submitted
+jobs poll every ten seconds while displayed until failure or feedback.
+The authenticated backend must have a configured LLM worker.
+The pinned API has no lesson catalogue, worksheet contents or remote deck
+routes. Learn uses topic history and tutor requests. Flashcards stay local.

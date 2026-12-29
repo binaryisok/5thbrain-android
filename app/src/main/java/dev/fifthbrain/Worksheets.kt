@@ -29,6 +29,11 @@ data class Worksheet(
 
 @Dao
 interface Worksheets {
+    @Query("SELECT * FROM evaluations WHERE owner=:owner ORDER BY created DESC")
+    fun grades(owner: String): Flow<List<Evaluation>>
+
+    @Upsert suspend fun saveGrade(row: Evaluation)
+
     @Query("SELECT * FROM worksheets WHERE owner=:owner ORDER BY updated DESC")
     fun observe(owner: String): Flow<List<Worksheet>>
 
@@ -43,15 +48,21 @@ class Session(private val api: Backend, login: LoginResponse) {
     private var refresh = login.refresh_token
     private val lock = Mutex()
 
+    suspend fun rotate(previous: String) = lock.withLock { if (access == previous) refreshTokens() }
+
+    private suspend fun refreshTokens() {
+        val next = api.refresh(RefreshRequest(refresh))
+        access = next.access_token
+        refresh = next.refresh_token
+    }
+
     suspend fun <T> call(block: suspend Backend.(String) -> T): T =
         lock.withLock {
             try {
                 api.block(access)
             } catch (e: ApiFailure) {
                 if (e.status != 401) throw e
-                val next = api.refresh(RefreshRequest(refresh))
-                access = next.access_token
-                refresh = next.refresh_token
+                refreshTokens()
                 api.block(access)
             }
         }

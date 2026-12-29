@@ -107,6 +107,80 @@ class GetJobResponse(
 )
 
 @Serializable
+class EvaluationsRequest(
+    val script: String,
+)
+
+@Serializable
+enum class EvaluationsResponseKind { evaluation }
+
+@Serializable
+enum class EvaluationsResponseStatus { queued, running, succeeded, failed }
+
+@Serializable
+class EvaluationsResponse(
+    val id: String,
+    val kind: EvaluationsResponseKind,
+    val status: EvaluationsResponseStatus,
+)
+
+@Serializable
+enum class EvaluationResponseKind { evaluation }
+
+@Serializable
+enum class EvaluationResponseStatus { queued, running, succeeded, failed }
+
+@Serializable
+class EvaluationResponseResult(
+    val feedback: String,
+)
+
+@Serializable
+class EvaluationResponse(
+    val id: String,
+    val kind: EvaluationResponseKind,
+    val status: EvaluationResponseStatus,
+    val result: EvaluationResponseResult? = null,
+)
+
+@Serializable
+class PdfsRequest(
+    val html: String,
+)
+
+@Serializable
+enum class PdfsResponseKind { pdf }
+
+@Serializable
+enum class PdfsResponseStatus { queued, running, succeeded, failed }
+
+@Serializable
+class PdfsResponse(
+    val id: String,
+    val kind: PdfsResponseKind,
+    val status: PdfsResponseStatus,
+)
+
+@Serializable
+enum class PdfResponseKind { pdf }
+
+@Serializable
+enum class PdfResponseStatus { queued, running, succeeded, failed }
+
+@Serializable
+class PdfResponseResult(
+    val pdf_base64: String,
+)
+
+@Serializable
+class PdfResponse(
+    val id: String,
+    val kind: PdfResponseKind,
+    val status: PdfResponseStatus,
+    val result: PdfResponseResult? = null,
+)
+
+@Serializable
 enum class HealthResponseStatus { ok }
 
 @Serializable
@@ -157,6 +231,8 @@ class Backend(private val http: HttpClient, private val origin: String) {
         if (response.status.value != 204) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
     }
 
+    val tutorUrl = "wss://" + origin.removePrefix("https://") + "/v1/tutor"
+
     suspend fun createJob(token: String, idempotency_key: String, body: CreateJobRequest): CreateJobResponse {
         val response = http.post("$origin/v1/jobs") {
             bearerAuth(token)
@@ -170,6 +246,44 @@ class Backend(private val http: HttpClient, private val origin: String) {
 
     suspend fun getJob(token: String, id: String): GetJobResponse {
         val response = http.get("$origin/v1/jobs/${java.util.UUID.fromString(id)}") {
+            bearerAuth(token)
+        }
+        if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun evaluations(token: String, idempotency_key: String, body: EvaluationsRequest): EvaluationsResponse {
+        val response = http.post("$origin/v1/evaluations") {
+            bearerAuth(token)
+            header("idempotency-key", idempotency_key)
+            contentType(ContentType.Application.Json)
+            setBody(Json.encodeToString(body))
+        }
+        if (response.status.value != 202) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun evaluation(token: String, id: String): EvaluationResponse {
+        val response = http.get("$origin/v1/evaluations/${java.util.UUID.fromString(id)}") {
+            bearerAuth(token)
+        }
+        if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun pdfs(token: String, idempotency_key: String, body: PdfsRequest): PdfsResponse {
+        val response = http.post("$origin/v1/pdfs") {
+            bearerAuth(token)
+            header("idempotency-key", idempotency_key)
+            contentType(ContentType.Application.Json)
+            setBody(Json.encodeToString(body))
+        }
+        if (response.status.value != 202) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun pdf(token: String, id: String): PdfResponse {
+        val response = http.get("$origin/v1/pdfs/${java.util.UUID.fromString(id)}") {
             bearerAuth(token)
         }
         if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))

@@ -2,6 +2,10 @@ package dev.fifthbrain
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import io.ktor.client.*
+import io.ktor.client.engine.mock.*
+import io.ktor.http.*
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -22,6 +26,49 @@ class CardTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LibraryTest {
+    @Test
+    fun gradingRecoversAfterReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val row = Evaluation("owner", "request", "Force = ma", 1)
+        val engine = MockEngine { request ->
+            if (request.method == HttpMethod.Post) {
+                assertEquals("/v1/evaluations", request.url.encodedPath)
+                assertEquals(row.requestKey, request.headers["idempotency-key"])
+                assertEquals(
+                    """{"script":"Force = ma"}""",
+                    request.body.toByteArray().decodeToString(),
+                )
+                respond(
+                    """{"id":"$id","kind":"evaluation","status":"queued"}""",
+                    HttpStatusCode.Accepted,
+                )
+            } else {
+                assertEquals("/v1/evaluations/$id", request.url.encodedPath)
+                respond(
+                    """{"id":"$id","kind":"evaluation","status":"succeeded","result":{"feedback":"Correct"}}"""
+                )
+            }
+        }
+        HttpClient(engine).use { http ->
+            val session =
+                Session(
+                    Backend(http, "https://example.invalid"),
+                    LoginResponse(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
+                )
+            StudyDatabase.open(context, "grades.db").withDatabase {
+                StudyAccount(session, row.owner, it.worksheets()).grade(row)
+            }
+            StudyDatabase.open(context, "grades.db").withDatabase {
+                val account = StudyAccount(session, row.owner, it.worksheets())
+                val history = account.cache.grades(row.owner)
+                account.grade(history.first().single())
+                assertEquals("Correct", history.first().single().feedback)
+                assertTrue(account.cache.grades("other").first().isEmpty())
+            }
+        }
+    }
+
     @Test
     fun worksheetCacheIsScopedDurableAndExpires() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()

@@ -30,29 +30,51 @@ fun Study(db: StudyDatabase) {
         HttpClient(OkHttp) {
             followRedirects = false
             install(WebSockets)
+            engine { config { pingInterval(20, java.util.concurrent.TimeUnit.SECONDS) } }
             install(HttpTimeout) { requestTimeoutMillis = 15000 }
         }
     }
     DisposableEffect(http) { onDispose { http.close() } }
     var page by remember { mutableStateOf(Page.Library) }
     var account by remember { mutableStateOf<StudyAccount?>(null) }
+    var tutorDraft by remember { mutableStateOf("") }
+    fun explain(prompt: String) {
+        tutorDraft = prompt.take(6000)
+        page = Page.Tutor
+    }
     var topic by remember { mutableStateOf("") }
     Column(Modifier.safeDrawingPadding()) {
         ScrollableTabRow(page.ordinal, edgePadding = 0.dp) {
             Page.entries.forEach {
-                Tab(selected = it == page, onClick = { page = it }, text = { Text(it.name) })
+                Tab(
+                    selected = it == page,
+                    onClick = {
+                        tutorDraft = ""
+                        page = it
+                    },
+                    text = { Text(it.name) },
+                )
             }
         }
         val current = account
         when (page) {
-            Page.Library -> Library(db.cards(), current)
+            Page.Library -> Library(db.cards(), current, ::explain)
             Page.Account ->
                 AccountPanel(http, db, current) {
                     account = it
                     topic = ""
                     if (it != null) page = Page.Assessment
                 }
-            Page.Tutor -> Tutor()
+            Page.Tutor ->
+                if (current == null)
+                    Button({ page = Page.Account }, Modifier.padding(20.dp)) {
+                        Text("Sign in to chat")
+                    }
+                else
+                    Tutor(
+                        remember(current) { TutorSocket().connection(http, current.session) },
+                        tutorDraft,
+                    )
             else ->
                 if (current == null) {
                     Column(Modifier.padding(20.dp)) {
@@ -71,32 +93,51 @@ fun Study(db: StudyDatabase) {
                                         "Study topics",
                                         style = MaterialTheme.typography.headlineMedium,
                                     )
-                                    Text("Choose a previous worksheet topic for more practice.")
-                                }
-                                items(rows.distinctBy { it.topic }) { row ->
-                                    OutlinedButton({
-                                        topic = row.topic
-                                        page = Page.Assessment
-                                    }) {
-                                        Text(row.topic)
+                                    Text(
+                                        "Ask for a lesson or choose a previous topic for more practice."
+                                    )
+                                    OutlinedTextField(
+                                        topic,
+                                        { if (it.length <= 160) topic = it },
+                                        label = { Text("Topic") },
+                                    )
+                                    Button(
+                                        enabled = topic.isNotBlank(),
+                                        onClick = {
+                                            explain(
+                                                "Teach me $topic for JEE with a worked example and a practice question."
+                                            )
+                                        },
+                                    ) {
+                                        Text("Draft tutor question")
                                     }
                                 }
+                                items(rows.distinctBy { it.topic }) { row ->
+                                    OutlinedButton({ topic = row.topic }) { Text(row.topic) }
+                                }
                                 item {
-                                    Button({
-                                        topic = ""
-                                        page = Page.Assessment
-                                    }) {
-                                        Text("New topic")
+                                    Button({ page = Page.Assessment }) {
+                                        Text("Practice with a worksheet")
                                     }
                                 }
                             }
-                        } else Assessment(current, rows, topic) { topic = it }
+                        } else {
+                            var grading by remember { mutableStateOf(false) }
+                            Column {
+                                Row {
+                                    TextButton({ grading = false }) { Text("Worksheets") }
+                                    TextButton({ grading = true }) { Text("Answer grading") }
+                                }
+                                if (grading) Grading(current)
+                                else Assessment(current, rows, topic) { topic = it }
+                            }
+                        }
                     }
         }
     }
 }
 
-private suspend fun attempt(report: (String) -> Unit, block: suspend () -> Unit) {
+internal suspend fun attempt(report: (String) -> Unit, block: suspend () -> Unit) {
     try {
         block()
     } catch (e: CancellationException) {
