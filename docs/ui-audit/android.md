@@ -1,0 +1,569 @@
+# Android UI flow audit
+
+Audit date: 2026-12-29. App revision: `c673747` (main). Reference revision:
+website_frontend
+[`b474123`](https://github.com/binaryisok/website_frontend/tree/b474123e83926d560658ec875825780829d1df1d/design-system),
+`design-system/screens/` (Stitch output, 13 screens), `screens.md`,
+`design-system.md` and `handoff.md`.
+
+## Method and limits
+
+- Compared the two emulator captures in [docs/evidence](../evidence/) with the
+  Stitch PNGs, then read every Compose screen in `app/src/main` against the
+  screen inventory (`screens.md`), the component rules (`design-system.md`)
+  and the Compose mapping (`handoff.md`).
+- The evidence PNGs come from live journey run 52558004117 at `0aca61e`.
+  `Tutor.kt` has not changed since then, so `tutor-reply.png` matches the
+  current code. `signed-in-home.png` predates the card restyle of the
+  Worksheets screen (`b0f21a7`, `88973df`), so findings about that screen
+  come from the code and are marked "code only".
+- No emulator or device was available on this box (no KVM), so no new
+  captures were taken. Light mode, font scale and TalkBack were checked in
+  code only.
+- Reference screens show features the app has not built yet (Today, roadmap,
+  PYQ search, test-taking, annotated review, voice tutor). Those are listed
+  once under [Missing reference screens](#missing-reference-screens) and are
+  not repeated as defects. `docs/plan.md` already tracks them.
+
+Code paths are relative to `app/src/main/java/dev/fifthbrain/` unless they
+start with `app/` or `docs/`. Line numbers refer to `c673747`.
+
+### Severity
+
+- **S1**: a user cannot finish a flow, or the screen fails an accessibility
+  requirement that blocks use.
+- **S2**: the flow works but the screen departs from the reference in a way
+  that changes how it is used (missing state, wrong hierarchy, wrong action
+  style, misplaced control).
+- **S3**: token, spacing or style drift that does not change behaviour.
+
+## Summary
+
+| ID | Sev | Screen | Defect |
+|---|---|---|---|
+| A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB |
+| A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen |
+| A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them |
+| A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content |
+| A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change |
+| A-06 | S3 | Assessment | The same name is repeated three times in the header stack |
+| A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder |
+| A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes |
+| A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips |
+| A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row |
+| A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu |
+| A-12 | S3 | Tutor | Save session and Play reply use pill buttons |
+| A-13 | S3 | Tutor | Recording shows no level, timer or limit |
+| A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding |
+| A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour |
+| A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border |
+| A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp |
+| A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons |
+| A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) |
+| A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice |
+| A-21 | S3 | Library | Title uses the web page title size |
+| A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress |
+| A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time |
+| A-24 | S3 | Review session | Save failure text is not in the error colour |
+| A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers |
+| A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review |
+| A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors |
+| A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card |
+| A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle |
+| A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text |
+| A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal |
+| A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour |
+| A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout |
+| A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader |
+| A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture |
+
+## Shell and navigation
+
+### A-01 · Top tab row instead of the bottom bar and mic FAB
+
+- **Severity:** S2
+- **Reference:** J0-01; `01-home-today.png`, `02-tutor-chat.png`, `11-assessment-tests-hub.png`, `13-flashcards-review-home.png`
+- **Evidence:** `docs/evidence/signed-in-home.png`, `docs/evidence/tutor-reply.png`
+- **Code:** `Study.kt:22-28`, `Study.kt:269-331`
+- **Expected:** On compact width, a bottom bar with Today, Learn, Tutor,
+  Practice and Review, each with a rounded icon and label, a filled pill on
+  the selected item, and a global mic FAB. Account sits under settings.
+- **Actual:** A raised text-only tab row at the top with Library, Learn,
+  Assessment, Tutor and Account. The selected underline spans the weighted
+  tab width, not the label. There is no mic FAB, and the top bar takes 64 dp
+  that the reference gives to content.
+
+### A-02 · Sign-in lands on Worksheets; there is no Today screen
+
+- **Severity:** S2
+- **Reference:** J0-02; `01-home-today.png`
+- **Evidence:** `docs/evidence/signed-in-home.png`
+- **Code:** `Study.kt:67`
+- **Expected:** Every journey starts from Today (greeting, streak,
+  days-to-exam chip, continue learning, flashcards due, today's plan,
+  mastery rings).
+- **Actual:** A successful sign-in sets `page = Page.Assessment`, so the
+  student lands on an empty worksheet form with no context about what to do
+  next.
+
+### A-03 · Lesson, question, test and deck screens are unreachable
+
+- **Severity:** S2
+- **Reference:** J3-04 `10-learn-lesson-reader.png`, J5-01 `11-assessment-tests-hub.png`, J7-01 `13-flashcards-review-home.png`
+- **Evidence:** code only
+- **Code:** `Remote.kt:76`, `Study.kt:59-116`, `app/src/test/java/dev/fifthbrain/JourneyTest.kt:51`
+- **Expected:** Learn opens lessons, Practice opens the tests hub and
+  question detail, and Review lists decks and due cards.
+- **Actual:** `RemoteStudy` implements Lessons, Lesson, Questions,
+  Question, Assessments, Assessment, Decks, Cards and Due, but only
+  `JourneyTest` renders it. `Study` never calls it, so none of these screens
+  can be opened in the app. If this is gated on the v2 backend on purpose,
+  record the gate in `docs/plan.md`; otherwise add the routes.
+
+### A-04 · Cold start can flash a light window
+
+- **Severity:** S2
+- **Reference:** J1-01 ("stays dark-themed unless the system is in light mode")
+- **Evidence:** code only; not captured
+- **Code:** `app/src/main/AndroidManifest.xml:6`, `MainActivity.kt:20-22`
+- **Expected:** System splash with the logo on the dark `bg`, then dark
+  content.
+- **Actual:** The application theme is
+  `@android:style/Theme.Material.Light.NoActionBar`, so the window
+  background before the first Compose frame is light. The SplashScreen API
+  is not used. Edge-to-edge bars are dark, which makes the light window more
+  visible. Confirm on a device with a slow cold start.
+
+### A-05 · Worksheets and Answer grading switch has no selected state
+
+- **Severity:** S3
+- **Reference:** `11-assessment-tests-hub.png` (secondary tabs with an underline on the selection)
+- **Evidence:** `docs/evidence/signed-in-home.png` (both labels in primary blue)
+- **Code:** `Study.kt:105-110`
+- **Expected:** A secondary tab row or segmented control that marks the
+  current view.
+- **Actual:** Two `TextButton`s with identical styling, so the student
+  cannot tell which view is open. `grading` is a plain `remember` inside
+  the Assessment branch, so switching to another tab and back always returns
+  to Worksheets.
+
+### A-06 · Repeated name in the Assessment header
+
+- **Severity:** S3
+- **Reference:** `11-assessment-tests-hub.png` (one title, then tabs)
+- **Evidence:** `docs/evidence/signed-in-home.png`
+- **Code:** `Study.kt:107-110`, `Study.kt:171`
+- **Expected:** One screen title followed by the sub-navigation.
+- **Actual:** The tab says Assessment, the switch says Worksheets, and the
+  page heading says Worksheets again. The three rows push the form down by
+  about 150 dp.
+
+## Tutor
+
+### A-07 · Composer field styling
+
+- **Severity:** S2
+- **Reference:** J2-02 composer; `02-tutor-chat.png`; design-system.md "Composer"
+- **Evidence:** `docs/evidence/tutor-reply.png` (blue underline clipped by the rounded corners, floating "Ask a question" label)
+- **Code:** `Tutor.kt:356-378`
+- **Expected:** An elevation-2 composer with radius `xl`, a camera/attach
+  button, a borderless field with the placeholder "Ask anything, or snap a
+  question", and the 48 dp mic button.
+- **Actual:** A filled `TextField` sits inside the `xl` Surface. Only
+  `unfocusedIndicatorColor` is cleared, so the focused indicator line draws
+  across the bottom and is cut off by the corners. The field uses a label
+  rather than a placeholder, so the label jumps above the cursor on focus.
+  There is no attach or camera button.
+
+### A-08 · Streaming and error states
+
+- **Severity:** S2
+- **Reference:** J2-02 states: streaming, stopped, error with retry, rate limited, offline queue
+- **Evidence:** code only
+- **Code:** `Tutor.kt:229-247`, `Tutor.kt:344-345`, `Tutor.kt:381`
+- **Expected:** A Stop control while a reply streams, a retry on a failed
+  turn, readable messages for rate limiting and offline.
+- **Actual:** While streaming, the screen shows an indeterminate progress
+  bar and disables input, with no way to stop. A failed turn shows "Tutor
+  turn failed." with no retry for that turn. A `TutorError` shows the raw
+  `code · request_id` string to the student. Rate limiting and offline have
+  no distinct message.
+
+### A-09 · Empty conversation is blank
+
+- **Severity:** S2
+- **Reference:** J2-01 empty state ("starter prompts per subject"); suggestion chips in `02-tutor-chat.png`
+- **Evidence:** code only
+- **Code:** `Tutor.kt:259-264`
+- **Expected:** Starter prompts on a new conversation and follow-up
+  suggestion chips above the composer.
+- **Actual:** A new conversation shows only the "Tutor" heading above an
+  empty area. Nothing suggests what to ask.
+
+### A-10 · Answers are plain text
+
+- **Severity:** S2
+- **Reference:** J2-02; `02-tutor-chat.png`; design-system.md "Numbered steps", "TutorMessage"
+- **Evidence:** `docs/evidence/tutor-reply.png` ("Step 1: 2 + 2 = 4." as one plain line)
+- **Code:** `Tutor.kt:279-292`
+- **Expected:** KaTeX-rendered steps with step numbers in `text-3`, math
+  blocks on `math.block-bg`, and an action row (Show graph, Similar PYQ, Make
+  flashcard, thumbs up/down) under each answer.
+- **Actual:** The answer card renders the raw text in the `reading` style.
+  There is no math rendering, no step list and no action row. `docs/plan.md`
+  lists math rendering as remaining work; this entry records the visible
+  gap against the reference.
+
+### A-11 · Heading instead of an app bar
+
+- **Severity:** S3
+- **Reference:** `02-tutor-chat.png` (app bar with "Tutor", a context chip and a menu)
+- **Evidence:** `docs/evidence/tutor-reply.png`
+- **Code:** `Tutor.kt:259`
+- **Expected:** An app bar row holding the title, the topic context chip
+  and an overflow menu.
+- **Actual:** A 26 sp `headline` sits inside the scroll column under the
+  tab row. With the keyboard open it takes space from the thread and carries
+  no context.
+
+### A-12 · Pill buttons for Save session and Play reply
+
+- **Severity:** S3
+- **Reference:** design-system.md "Button: radius md"; "Chip: radius full"
+- **Evidence:** `docs/evidence/tutor-reply.png` (Save session pill)
+- **Code:** `Tutor.kt:301-302`, `Tutor.kt:323-341`
+- **Expected:** Outlined buttons with the 10 dp `md` radius, or chips in
+  the answer action row.
+- **Actual:** Save session sets `Shape.full`, and Play reply uses the
+  Material default pill shape. Pills are reserved for chips.
+
+### A-13 · Recording state has no feedback
+
+- **Severity:** S3
+- **Reference:** J1-10 (level meter), J2-04 (session timer)
+- **Evidence:** code only
+- **Code:** `Tutor.kt:382-393`, `Tutor.kt:400-403`
+- **Expected:** A visible level or listening indicator in `voice.listening`
+  and the elapsed time against the 60 s limit.
+- **Actual:** The mic button turns into a teal "Finish and send" button.
+  The 60 s limit appears only in the content description, and at the limit
+  the recording ends and is sent without warning.
+
+### A-14 · Signed-out Tutor
+
+- **Severity:** S3
+- **Reference:** the signed-out card pattern already used by Learn and Worksheets
+- **Evidence:** code only
+- **Code:** `Study.kt:69-73`
+- **Expected:** The same StudyCard with one line of explanation and a
+  full-width 48 dp Sign in button.
+- **Actual:** A default `Button("Sign in to chat")` with a raw `20.dp`
+  padding and no explanation.
+
+### A-15 · Dark mode detected by colour comparison
+
+- **Severity:** S3
+- **Reference:** handoff.md (`StudyTheme` CompositionLocal for extended tokens)
+- **Evidence:** code only
+- **Code:** `Tutor.kt:251-253`
+- **Expected:** Elevation choices read from a theme value.
+- **Actual:** `dark` is `colors.background == DarkColors.bg`. Any change
+  to the dark background token, or a high-contrast scheme, silently
+  switches the Tutor to light-mode shadows with no borders.
+
+## Cards, spacing and theme
+
+### A-16 · StudyCard does not match the Card component
+
+- **Severity:** S2
+- **Reference:** design-system.md "Card: elevation 1, radius md, padding 16"; elevation table (dark level 1 = `surface` + border); every reference PNG shows outlined cards
+- **Evidence:** code only for the restyled screens
+- **Code:** `StudyCard.kt:13-14`, `StudyCard.kt:31-32`
+- **Expected:** `surface` (#161A20) with a 1 px `border` (#2E3540) and a
+  10 dp radius.
+- **Actual:** `surfaceContainer` (surface-2, the elevation-2 colour used by
+  the composer and the tab bar), `shapes.large` (14 dp, the sheet and dialog
+  radius) and no border. Cards and raised bars share one level, and on the
+  dark background the card edges are low contrast. `docs/plan.md` describes
+  the current values, so the plan and the design system disagree. Decide
+  which wins and update `ScreenTokensTest` with it.
+
+### A-17 · Gutter and card spacing
+
+- **Severity:** S3
+- **Reference:** design-system.md "Screen gutter 16 (compact)", "Between cards in a list 12"
+- **Evidence:** code only
+- **Code:** `Study.kt:168-169`, `Learn.kt:21-22`, `Library.kt:51-52`, `AccountPanel.kt:114`, `SavedSessions.kt:35`, `Study.kt:82`
+- **Expected:** 16 dp page gutter on compact width, 12 dp between cards,
+  32 dp between sections.
+- **Actual:** 20 dp gutter (`Spacing.s5`) and 16 dp between all items, with
+  no larger gap between sections.
+
+### A-18 · Spinners instead of skeletons
+
+- **Severity:** S3
+- **Reference:** screens.md "Global states: loading (skeletons, not spinners)"
+- **Evidence:** code only
+- **Code:** `Library.kt:151`, `SavedSessions.kt:42`, `Review.kt:36`
+- **Expected:** Skeleton rows in the shape of the cards being loaded.
+- **Actual:** A bare `CircularProgressIndicator` at the top left of the
+  list.
+
+### A-19 · ColorScheme roles differ from handoff.md
+
+- **Severity:** S3
+- **Reference:** handoff.md "ColorScheme mapping"
+- **Evidence:** code only
+- **Code:** `theme/Color.kt:69-90`, `theme/Color.kt:163-184`, `Study.kt:261-267`
+- **Expected:** `surfaceTint = Color.Transparent`, `tertiary` = Maths
+  violet (marked-for-review), `inversePrimary` = the other theme's primary,
+  `onSecondaryContainer` = secondary.
+- **Actual:** `surfaceTint = primary`, so any component with tonal
+  elevation (the `ElevatedCard`s in Grading and Remote, menus, dialogs) gets
+  a blue cast that does not match the surface tokens. `tertiary = success`,
+  and `statusColor` relies on that for "succeeded", so fixing the mapping
+  needs a success colour from the extended tokens. `inversePrimary` is
+  `onPrimary` and `onSecondaryContainer` is `text`.
+
+### A-20 · Theme fixed to dark
+
+- **Severity:** S3
+- **Reference:** handoff.md (`darkTheme = isSystemInDarkTheme()`, in-app System/Dark/Light); J8-04
+- **Evidence:** code only
+- **Code:** `theme/StudyTheme.kt:9`, `MainActivity.kt:23`
+- **Expected:** Follow the system by default, with an in-app override.
+- **Actual:** `StudyTheme(dark = true)` is the only call. Students in light
+  mode get dark screens with no way to change it. Already listed in
+  `docs/plan.md`; recorded here for the audit trail.
+
+### A-21 · Library title size
+
+- **Severity:** S3
+- **Reference:** design-system.md type scale (`headline` 26 for mobile screen titles; `headline-lg` 32 for web page titles); `09-library-collections.png`
+- **Evidence:** code only
+- **Code:** `Library.kt:56`
+- **Expected:** "Library" in `headline` (headlineMedium), as on every
+  other screen.
+- **Actual:** "JEE study" in `headlineLarge` (32 sp) with "My flashcards"
+  underneath. The title does not name the tab.
+
+## Flashcards and Library
+
+### A-22 · Review session layout
+
+- **Severity:** S2
+- **Reference:** J7-02; `08-flashcard-review.png`; design-system.md "Flashcard", "Minimum touch target (SRS buttons use 56)", SRS colours
+- **Evidence:** code only; the journey reviews a card but captures no screenshot
+- **Code:** `Review.kt:30-40`, `Review.kt:63-80`
+- **Expected:** A full-screen flashcard (radius `lg`, at least 60% of the
+  viewport) with a close button, progress (`12 / 38`) and a deck chip.
+  Prompt and answer are labelled inside the card. Four 56 dp grade buttons
+  (Again, Hard, Good, Easy) in SRS colours with their intervals sit at the
+  bottom in thumb reach.
+- **Actual:** The prompt is a headline and the answer a title, both
+  directly on the background with no card. Reveal and the grade buttons
+  follow the text, so their position moves with the length of the answer.
+  There are two default 40 dp buttons (Again outlined, Good filled) with no
+  intervals. There is no progress or deck information. The top tab row stays
+  visible, and exit is a "Back to library" text button. The scheduler has
+  two grades by design (M2), but the reference layout and intervals still
+  apply to those two.
+
+### A-23 · Review entry has no due count
+
+- **Severity:** S2
+- **Reference:** J7-01; `13-flashcards-review-home.png`
+- **Evidence:** code only
+- **Code:** `Library.kt:64-73`, `Review.kt:37`
+- **Expected:** A card with "N cards due · ~M min" and Start review. When
+  nothing is due, "All caught up" with the next due time.
+- **Actual:** "Review cards" appears whenever any card exists, due or not.
+  If none are due, the review screen shows only the words "All caught up",
+  with no next due time.
+
+### A-24 · Review save error colour
+
+- **Severity:** S3
+- **Reference:** design-system.md (`error` for errors), as used by the restyled screens
+- **Evidence:** code only
+- **Code:** `Review.kt:78`
+- **Expected:** Error colour and `bodyMedium`, like Library's save error.
+- **Actual:** Default text colour and style.
+
+### A-25 · Saved sessions entry and transcript
+
+- **Severity:** S3
+- **Reference:** J2-01 thread list; `02-tutor-chat.png` (bubbles and answer cards)
+- **Evidence:** code only
+- **Code:** `Library.kt:125`, `SavedSessions.kt:44-50`, `Tutor.kt:149`
+- **Expected:** A clearly labelled entry (a card or list row), and a
+  reopened session that reads like the live thread.
+- **Actual:** The entry is a bare "Saved sessions" `TextButton` between the
+  new-card form and the card list. An opened session renders the raw
+  transcript in `bodyLarge`, including the internal "You · question"
+  separators, instead of bubbles and answer cards in the `reading` style.
+
+### A-26 · Leaving the Library tab discards an open review
+
+- **Severity:** S3
+- **Reference:** J7-02 (full-screen session)
+- **Evidence:** code only
+- **Code:** `Library.kt:36`, `Study.kt:55-61`
+- **Expected:** A review session either hides the shell or survives a tab
+  switch.
+- **Actual:** `reviewing` is `rememberSaveable` inside `Library`, which
+  leaves composition when another tab is selected. Without a
+  `SaveableStateHolder`, the state is dropped and the student returns to the
+  library list. Graded cards are kept; only the session view is lost.
+
+## Answer grading
+
+### A-27 · Answer grading is unthemed
+
+- **Severity:** S2
+- **Reference:** J6-01, J6-05 states; design-system.md Card and Button rules
+- **Evidence:** code only
+- **Code:** `Grading.kt:67-130`
+- **Expected:** The StudyCard layout used by Worksheets: full-width field
+  and 48 dp primary button on a card, status in success/error/secondary
+  colours, failures in the error colour, retry as a clear action.
+- **Actual:** Raw `20.dp`/`12.dp`/`16.dp` spacing, an input that is not
+  full width, a default button, Material `ElevatedCard` rows (tinted by
+  A-19), and `message` and `failure` in the default text colour, so a failed
+  submission looks like a normal note. The counter reads "N / 8000 bytes",
+  which is not a unit students know. Already listed in `docs/plan.md` as not
+  themed.
+
+## Account
+
+### A-28 · Registration controls below the privacy card
+
+- **Severity:** S2
+- **Reference:** J1-03 (the primary action follows the fields)
+- **Evidence:** code only; the release journey taps Register by semantics, so it does not see the position
+- **Code:** `AccountPanel.kt:285`, `AccountPanel.kt:340-383`
+- **Expected:** After "Create account", the age confirmation and Register
+  button sit directly under the email and password fields.
+- **Actual:** Create account hides Sign in, but the age checkbox, Register
+  and Back to sign in are emitted after the Privacy and retention card. On a
+  phone they land below two paragraphs of retention text and usually below
+  the fold, so the form appears to have lost its button.
+
+### A-29 · Age checkbox label is not part of the toggle
+
+- **Severity:** S1
+- **Reference:** design-system.md "Minimum touch target 48 × 48 dp"; accessibility checklist
+- **Evidence:** code only
+- **Code:** `AccountPanel.kt:354-357`
+- **Expected:** The whole row "I confirm I am 18 or older." is one
+  toggleable control with a checkbox role, so tapping the text toggles it
+  and TalkBack reads the label with the state.
+- **Actual:** A `Row` holds a `Checkbox` and a separate `Text` aligned with
+  a top padding. Tapping the text does nothing, and TalkBack focuses the
+  checkbox and the text as separate nodes, so the checkbox is announced
+  without its label. Registration cannot proceed without this checkbox, so
+  a screen-reader user cannot tell what they are confirming.
+
+### A-30 · Deletion confirmation styling
+
+- **Severity:** S2
+- **Reference:** J8-02; `12-account.png` (Delete account on an error-outlined card with error text and button)
+- **Evidence:** code only
+- **Code:** `AccountPanel.kt:221-231`, `AccountPanel.kt:232-275`
+- **Expected:** The deletion warning on a card outlined in `error`, and the
+  confirm action in the error colour.
+- **Actual:** The warning is two plain `Text`s with no card. "Confirm
+  deletion" is a filled primary (blue) button, the same style as Sign in and
+  Export data, so the irreversible action looks like a normal one. Cancel is
+  a default text button. Already listed in `docs/plan.md` as not themed.
+
+### A-31 · Sign-in field input types
+
+- **Severity:** S3
+- **Reference:** J1-03 (autofill)
+- **Evidence:** code only
+- **Code:** `AccountPanel.kt:150-161`, `AccountPanel.kt:240-249`
+- **Expected:** Email keyboard and email autofill on the email field;
+  password autofill, a show/hide toggle and an IME Done action that submits.
+- **Actual:** Both fields use the default text keyboard with no content
+  type, and the password has no reveal toggle or IME action.
+
+### A-32 · "Signed in as" label colour
+
+- **Severity:** S3
+- **Reference:** design-system.md (secondary is for secondary emphasis and listening; labels use `text-2`); `12-account.png`
+- **Evidence:** code only
+- **Code:** `AccountPanel.kt:164-168`
+- **Expected:** `onSurfaceVariant`, like the "Server URL" label on the same
+  card.
+- **Actual:** `secondary` (teal), so the two labels on one card differ.
+
+### A-33 · Blocked-account notice keeps the old layout
+
+- **Severity:** S3
+- **Reference:** `12-account.png` card layout
+- **Evidence:** code only
+- **Code:** `AccountPanel.kt:118-130`, `AccountPanel.kt:332-339`
+- **Expected:** The notice on a card in the warning or error colour with a
+  full-width Export data button.
+- **Actual:** Plain text in the default style and a default-shape
+  outlined button. Already listed in `docs/plan.md`.
+
+## Learn
+
+### A-34 · Learn has no roadmap or lesson reader
+
+- **Severity:** S2
+- **Reference:** J3-01 `04-lesson-roadmap.png`, J3-04 `10-learn-lesson-reader.png`
+- **Evidence:** code only
+- **Code:** `Learn.kt:11-83`
+- **Expected:** A subject segmented control and chapter roadmap, opening a
+  lesson reader.
+- **Actual:** "Study topics" with a topic field whose button drafts a tutor
+  prompt, and a list of previous worksheet topics. The heading does not
+  match the tab name. Signed out, Learn is blocked entirely, although lesson
+  content is meant to be readable offline (J3-04). See also A-03.
+
+## Evidence
+
+### A-35 · Stale and missing captures
+
+- **Severity:** S3
+- **Reference:** `docs/plan.md` "Remaining" (no emulator capture of restyled screens)
+- **Evidence:** `docs/evidence/signed-in-home.png`
+- **Code:** `app/src/androidTest/java/dev/fifthbrain/ReleaseJourneyTest.kt:43-50`, `tools/release-journey.sh:26-32`
+- **Expected:** Evidence that matches the code under review.
+- **Actual:** `signed-in-home.png` shows fields at about two thirds of the
+  width and a pill Request worksheet button, which the card restyle has
+  replaced. The live journey writes `assessment`, `account` and
+  `tutor-reply` PNGs to the workflow artifact, but only the first and last
+  were committed (the first renamed to `signed-in-home.png`), so the
+  repository has no Account capture. Library, Learn, the review session,
+  saved sessions and Answer grading are never captured. A re-run of the live
+  journey should refresh the committed PNGs and add the others before the
+  next visual audit.
+
+## Missing reference screens
+
+These Stitch screens have no Android counterpart. They are tracked in
+`docs/plan.md` and are not filed as separate defects:
+J0-02 Today (`01`), J2-04 voice tutor (`03`), J3-01 roadmap (`04`),
+J4-01 PYQ search (`05`), J5-04 test-taking (`06`), J6-07 annotated review
+(`07`), J4-07 library collections (`09`), J3-04 lesson reader (`10`) and
+J5-01 tests hub (`11`). The Android Library tab holds personal flashcards,
+while the reference Library (`09`) holds question collections and
+bookmarks, so the two share a name but not a purpose.
+
+## Checked and matching
+
+- Student bubble: right-aligned, `primary-container`, radius `lg`, 80% max
+  width (`Tutor.kt:265-274`), as design-system.md "TutorMessage" specifies.
+- Tutor answer card: full width, `surface` with a 1 px border and the
+  `md` radius, `reading` style (`Tutor.kt:280-291`).
+- Composer: `xl` radius, surface-2, 48 dp mic button that becomes Send when
+  text is present (`Tutor.kt:356-417`).
+- Worksheet form: full-width fields with the `md` shape, a 48 dp primary
+  button disabled until the input is valid, an inline error in the error
+  colour (`Study.kt:172-222`).
+- Colour, type and shape token values match tokens.json v1.0.0
+  (`theme/Color.kt`, `theme/Type.kt`, `theme/Shape.kt`).

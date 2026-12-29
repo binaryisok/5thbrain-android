@@ -280,3 +280,6 @@ The journey also verified saving, card review, reopening and sign-out.
 - Remaining cross-screen work includes a light theme selector, light-mode
   visual checks, consistent rounded icons, motion and reduced-motion states,
   keyboard focus, large-font and TalkBack verification.
+- The [Android UI flow audit](ui-audit/android.md) files 35 defects
+  against the Stitch reference screens, with severity, evidence and code
+  references. `tools/test_ui_audit.py` checks its structure and references.
