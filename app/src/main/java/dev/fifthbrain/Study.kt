@@ -79,9 +79,20 @@ fun Study(db: StudyDatabase) {
                     )
             else ->
                 if (current == null) {
-                    Column(Modifier.padding(20.dp)) {
-                        Text("Sign in to request worksheets and track your topics.")
-                        Button({ page = Page.Account }) { Text("Sign in") }
+                    Column(Modifier.padding(Spacing.s5)) {
+                        StudyCard {
+                            Text(
+                                "Sign in to request worksheets and track your topics.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Button(
+                                { page = Page.Account },
+                                Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Text("Sign in")
+                            }
+                        }
                     }
                 } else
                     key(current) {
@@ -89,40 +100,7 @@ fun Study(db: StudyDatabase) {
                             remember { current.cache.observe(current.owner) }
                                 .collectAsStateWithLifecycle(emptyList())
                         if (page == Page.Learn) {
-                            LazyColumn(contentPadding = PaddingValues(20.dp)) {
-                                item {
-                                    Text(
-                                        "Study topics",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                    )
-                                    Text(
-                                        "Ask for a lesson or choose a previous topic for more practice."
-                                    )
-                                    OutlinedTextField(
-                                        topic,
-                                        { if (it.length <= 160) topic = it },
-                                        label = { Text("Topic") },
-                                    )
-                                    Button(
-                                        enabled = topic.isNotBlank(),
-                                        onClick = {
-                                            explain(
-                                                "Teach me $topic for JEE with a worked example and a practice question."
-                                            )
-                                        },
-                                    ) {
-                                        Text("Draft tutor question")
-                                    }
-                                }
-                                items(rows.distinctBy { it.topic }) { row ->
-                                    OutlinedButton({ topic = row.topic }) { Text(row.topic) }
-                                }
-                                item {
-                                    Button({ page = Page.Assessment }) {
-                                        Text("Practice with a worksheet")
-                                    }
-                                }
-                            }
+                            Learn(rows, topic, { topic = it }, ::explain) { page = Page.Assessment }
                         } else {
                             var grading by remember { mutableStateOf(false) }
                             Column {
