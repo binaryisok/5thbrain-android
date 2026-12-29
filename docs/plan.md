@@ -138,3 +138,14 @@ model provider, so this verifies transport and rendering only for that reply.
 A separate JVM WebSocket test covers drain, auth-first reconnect, cursor
 resume, pending turn retry and duplicate suppression. The live run did
 not induce a disconnect. Physical device checks remain open as listed above.
+
+### Themed live evidence · 2026-12-29
+
+[Live Android journey 52558004117](https://github.com/binaryisok/5thbrain-android/actions/runs/52558004117)
+passed on the API 35 Pixel 6 emulator at `0aca61e`. Its two original PNGs
+replace the earlier captures linked above. [Signed-in home](evidence/signed-in-home.png)
+shows the Worksheets form with the dark theme and Assessment selected.
+[Tutor reply](evidence/tutor-reply.png) shows the right-aligned question,
+bordered answer card, save action and mic composer above the open keyboard.
+The debug build used the pinned live stack with a simulated upstream model.
+The journey also verified saving, card review, reopening and sign-out.
