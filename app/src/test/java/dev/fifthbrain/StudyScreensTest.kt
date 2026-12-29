@@ -87,4 +87,30 @@ class StudyScreensTest {
         }
         submit.assertIsEnabled()
     }
+
+    @Test
+    fun signedInAccountShowsIdentityAndProtectsActionsWhileBusy() {
+        val privacy = Privacy(ApplicationProvider.getApplicationContext(), db)
+        var busy by mutableStateOf(false)
+        val signedOut = CompletableDeferred<Unit>()
+        ui.setContent {
+            StudyTheme {
+                AccountPanel(http, db, account, privacy, busy, { busy = it }) {
+                    if (it == null) signedOut.complete(Unit)
+                }
+            }
+        }
+        ui.onNodeWithText(account.email).assertIsDisplayed()
+        ui.onNodeWithText(origin).assertIsDisplayed()
+        val export = ui.onNodeWithText("Export data")
+        val logout = ui.onNodeWithText("Sign out")
+        export.assertIsEnabled()
+        logout.performScrollTo().performClick()
+        ui.waitUntil(5000) { signedOut.isCompleted }
+        export.assertIsNotEnabled()
+        logout.assertIsNotEnabled()
+        release.complete(Unit)
+        ui.waitUntil(5000) { !busy }
+        ui.onNodeWithText("Signed out locally.", substring = true).assertExists()
+    }
 }

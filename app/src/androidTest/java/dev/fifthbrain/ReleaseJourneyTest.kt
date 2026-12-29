@@ -93,6 +93,10 @@ class ReleaseJourneyTest {
         await("All sessions")
         if (mode == "fixture") await("Four", true)
         ui.onNodeWithText("Account").assertIsDisplayed().performClick()
+        ui.onNodeWithText(email).assertIsDisplayed()
+        ui.onNodeWithText(BuildConfig.API_BASE_URL).assertIsDisplayed()
+        ui.onNodeWithText("Export data").assertIsEnabled()
+        if (mode == "stack" && BuildConfig.DEBUG) screenshot("account")
         tap("Sign out")
         await("Sign in")
         ui.waitUntil(10000) {

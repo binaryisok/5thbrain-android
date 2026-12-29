@@ -9,7 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
+import dev.fifthbrain.theme.Spacing
 import io.ktor.client.HttpClient
 import java.net.URI
 import java.time.Instant
@@ -103,8 +103,8 @@ internal fun AccountPanel(
         }
 
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.verticalScroll(rememberScrollState()).padding(Spacing.s5),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
         Text("Study account", style = MaterialTheme.typography.headlineMedium)
         if (blocked != null) {
@@ -148,29 +148,73 @@ internal fun AccountPanel(
                 label = { Text("Email") },
             )
         } else {
-            Text("Signed in to $origin")
-            Text(
-                "Signing out or deleting your account removes all saved study data on this device, including local cards."
-            )
+            StudyCard {
+                Text(
+                    "Signed in as",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+                Text(current.email, style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider()
+                Text(
+                    "Server URL",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(origin, style = MaterialTheme.typography.bodyLarge)
+            }
             if (!confirming) {
-                Button(
-                    enabled = !busy,
-                    onClick = {
-                        request {
-                            withContext(NonCancellable) {
-                                db.signOut()
-                                change(null)
-                                attempt({ message = "Signed out locally. Server logout failed." }) {
-                                    current.session.call { logout(it) }
+                StudyCard {
+                    Text("Save your data", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Save a copy of your account data as a JSON file somewhere private.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = { export.launch("account.json") },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                        shape = MaterialTheme.shapes.medium,
+                    ) {
+                        Text("Export data")
+                    }
+                }
+                StudyCard {
+                    Text(
+                        "Signing out or deleting your account removes all saved study data on this device, including local cards.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                        shape = MaterialTheme.shapes.medium,
+                        enabled = !busy,
+                        onClick = {
+                            request {
+                                withContext(NonCancellable) {
+                                    db.signOut()
+                                    change(null)
+                                    attempt({
+                                        message = "Signed out locally. Server logout failed."
+                                    }) {
+                                        current.session.call { logout(it) }
+                                    }
                                 }
                             }
-                        }
-                    },
-                ) {
-                    Text("Sign out")
-                }
-                OutlinedButton(enabled = !busy, onClick = { confirming = true }) {
-                    Text("Delete account")
+                        },
+                    ) {
+                        Text("Sign out")
+                    }
+                    TextButton(
+                        enabled = !busy,
+                        onClick = { confirming = true },
+                        colors =
+                            ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                    ) {
+                        Text("Delete account")
+                    }
                 }
             } else {
                 Text(
@@ -257,14 +301,11 @@ internal fun AccountPanel(
                 Text("Create account")
             }
         }
-        if (blocked != null || current != null && !confirming) {
+        if (blocked != null) {
             Text(
                 "Your data is available for export until permanent deletion. Save the file somewhere private."
             )
-            OutlinedButton(
-                enabled = !busy && (current != null || ready),
-                onClick = { export.launch("account.json") },
-            ) {
+            OutlinedButton(enabled = ready, onClick = { export.launch("account.json") }) {
                 Text("Export data")
             }
         }
@@ -278,7 +319,7 @@ internal fun AccountPanel(
         if (registering) {
             Row {
                 Checkbox(adult, { adult = it }, enabled = !busy)
-                Text("I confirm I am 18 or older.", Modifier.padding(top = 12.dp))
+                Text("I confirm I am 18 or older.", Modifier.padding(top = Spacing.s3))
             }
             Button(
                 enabled = ready && adult,
