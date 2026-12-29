@@ -179,28 +179,52 @@ The journey also verified saving, card review, reopening and sign-out.
   and the count is a whole number from 1 to 50. While a request runs, the
   form shows a progress bar and disables its fields. A failure shows the
   error message and re-enables the form.
-- Signed in, Account shows the email and server URL on one card, export on a
-  second, and sign-out with a red Delete account action on a third. The
-  signed-out form uses full-width token fields and buttons.
+- Signed in, Account shows the email (title style) and server URL (body
+  large) under small labels on one card, Export data on a second card, and
+  Sign out with a red Delete account action on a third. Signed out, the
+  server URL, email and password fields are full width with the medium shape.
+  Sign in stays disabled until the server is HTTPS (or the build default) and
+  both credentials are present. Sign in, Restore, Register and Confirm
+  deletion are full-width 48 dp buttons. A progress bar shows while a request
+  runs. Failures use the error colour and other notices use secondary text.
+  The privacy and retention notes sit on a card in muted body text.
 - Library puts flashcard entry on a New card form card and shows saved cards,
   worksheet topics and the empty state as cards. Tapping a topic card fills
   in the question. Learn has its own file. Its topic form sits on a card and
   previous topics appear as tappable cards with their question count and
   status, or as an empty-state card when there are none.
-- ScreenTokensTest renders these screens with Robolectric native graphics at
-  mdpi. It checks text sizes and line heights, text colours, button heights,
-  the 36 dp content inset, and card and gutter pixel colours. It also covers
-  the worksheet loading and failure states, the Library and Learn empty
-  states and list contents, and topic selection.
+- Saved sessions, opened from Library, list each chat as a tappable card with
+  a muted date label and a two-line preview. The empty state is a muted card
+  and an opened transcript reads in body large on a card.
+- Signed out, Learn and Worksheets show the sign-in prompt on a card with a
+  full-width Sign in button.
+- Robolectric tests: ScreenTokensTest renders these screens with native
+  graphics at mdpi and checks text sizes and line heights, text colours,
+  button heights, the 36 dp content inset, and card and gutter pixel
+  colours, plus the worksheet loading and failure states, Library and Learn
+  empty states and list contents, and topic selection. StudyScreensTest
+  covers worksheet validation, the inline count error, the empty request
+  list, status colours on history rows, the signed-in identity type scale,
+  sign-out while busy, and signed-out server validation with an error-coloured
+  failure. SessionLibraryTest covers the saved sessions empty state, rows and
+  transcript styles.
 
 ### Remaining
 
-- Saved sessions, flashcard review, lesson detail, question detail, answer
-  grading, the Worksheets and Answer grading switch, and privacy notices still
-  use their existing layouts. They inherit the theme but need card surfaces,
-  button sizing and empty or error states. Subject chips are not used yet.
-- No emulator run has captured the restyled Worksheets, Account, Library
-  or Learn screens. The evidence PNGs show the earlier design pass.
+- Not themed yet, using their earlier layouts with only the inherited
+  Material colours, type and shapes: flashcard review (Review.kt, raw 20 dp,
+  18 dp and 12 dp spacing, default buttons), answer grading (Grading.kt, raw
+  dp padding and Material ElevatedCard rows), the Worksheets and Answer grading switch
+  (plain text buttons), the Tutor "Sign in to chat" button, the account
+  deletion warning and Cancel action, the blocked-account notices with their
+  Export data button, and the registration age checkbox row. Lesson detail
+  and question detail screens do not exist in the app. Subject chips are not
+  used anywhere.
+- Light mode has no visual checks. All Robolectric colour assertions use the
+  dark scheme.
+- No emulator run has captured the restyled Worksheets, Account, Library,
+  Learn or saved sessions screens. The evidence PNGs show the earlier design
+  pass.
 - The Today dashboard, roadmap and mastery rings, PYQ search filters,
   timed question palette, annotated answer review and large SRS review card
   remain reference designs. Adaptive bottom navigation, rail and sidebar
