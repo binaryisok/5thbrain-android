@@ -2,9 +2,8 @@
 
 Build a native Kotlin and Compose JEE study client. Each milestone below is a
 vertical slice. Ship M0 through M2 independently of backend availability.
-At planning time binaryisok/website_backend main contains no contract files.
-Recheck before integration. Never infer wire formats from Expo or access
-server storage. Core study flows must run without Play Services.
+Use the pinned network/openapi.json and tutor schemas for the active backend.
+Never infer wire formats from Expo or access server storage. Core study flows must run without Play Services.
 
 ## File map
 
@@ -18,7 +17,7 @@ server storage. Core study flows must run without Play Services.
   and practice UI. app/schemas tracks exported schemas.
 - app/src/test mirrors features with JVM domain tests and Robolectric tests
   against actual Room SQLite and Compose where supported.
-- Future network/ contains generator config, pinned input checksums and
+- network/ contains generator config, pinned input checksums and
   generated Ktor sources. tutor/, learn/ and assessments/ consume repositories.
   benchmark/ holds profile generation and startup scenarios. app/src/androidTest
   holds device journeys. docs/ records contract revisions and measurement runs.
@@ -70,20 +69,43 @@ Development APK distribution is internal only. SQLite migration failures
 must fail visibly without destructive fallback. Use UTC instants for elapsed
 review intervals and refresh due state after backgrounding. Device clock
 changes can shift reviews. Local decks remain device-only until M4.
-Backend delays block M3 network work. Track incompatible schema changes at
+Live M3 qualification requires a running backend. Track incompatible schema changes at
 generation time. Emulator timing is too noisy for release budget decisions.
 
-## Release qualification
+## Release qualification · 2026-12-29
 
-- Signed APK build and CI upload wired on main. Default origin uses the
-  emulator host alias and the local port in network/contract.json (8080).
-  No compose service is listening on this box. Live verification is pending.
-- API 35 emulator install and launch are checked in CI. The local SDK has
-  no emulator or system image and the box has no KVM.
-- Room schema 6 adds explicitly saved tutor text alongside device-local cards.
-  Sign-out clears both. The same open database can accept new data afterward.
-- First signed release job passed install and process launch on API 35.
-  Release instrumentation exercises registration, sign-in and chat with a
-  loopback fixture. The stack mode requires a running service. SQLCipher
-  instrumentation checks repeated logout, offline grading, new saves and reopen.
-  The ten-launch cold-start benchmark remains enabled.
+### Build and distribution
+
+Each main push runs Android CI. Download the **fifthbrain-release** artifact
+and extract **fifthbrain-release.apk**. The release job builds
+`:app:assembleRelease` and verifies the APK with apksigner. The original
+PKCS12 key uses alias `fifthbrain` and certificate SHA-256
+`e3a663c630f97b113dad450799c4c41bc2054830d4b57f294e0d53682a429cc3`.
+The local store and environment file stay in
+`/data/workspace/fifthbrain-signing/`. Actions secrets
+`ANDROID_RELEASE_P12` (base64) and `ANDROID_RELEASE_PASSWORD` supply the
+release job. It removes the temporary store before uploading the APK.
+
+The default `http://10.0.2.2:8080` uses the emulator host alias and the
+local development port from network/contract.json. This port is an
+assumption pending live verification. Use disposable test credentials only.
+Set `-PAPI_BASE_URL`, the environment variable of the same name, or the
+Actions repository variable for another origin. HTTPS builds disable
+cleartext. See [release checks](runbook.md) for commands.
+
+### Coverage and remaining work
+
+- API 35 CI installed and launched the signed release. The [release journey](https://github.com/binaryisok/5thbrain-android/actions/runs/52549491084/job/162587788916)
+  passed using a loopback HTTP and WebSocket fixture for adult attestation, registration,
+  login, a text reply, saving and reopening the exchange, card review and logout.
+- Room 6 adds opt-in tutor text storage. Device tests exercise SQLCipher
+  migration, sign-out, new card grading and session saves on the same database,
+  persistence after reopen and another wipe. Authentication stays in memory.
+- Live stack verification remains open. Docker Compose lists no project on
+  this box, localhost port 8080 refuses connections, and no local emulator
+  is attached. Run the stack journey when the backend is available.
+- Physical device installation, offline review in airplane mode, voice,
+  upgrade and thermal-stable Pixel 6 API 35 timing remain unverified.
+  CI retains the ten-launch cold-start benchmark. The physical median
+  budget is 1500 ms. [CI run 52549042021](https://github.com/binaryisok/5thbrain-android/actions/runs/52549042021)
+  measured a 539.2 ms median and 590.5 ms p90 on the emulator.

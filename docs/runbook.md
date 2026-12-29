@@ -48,6 +48,26 @@ Check for “jar verified” even with the expected self-signed warning.
 Without signing variables Gradle can build unsigned release variants.
 Never distribute those, debug builds or the debug-signed benchmark target.
 
+## Signed emulator journey
+
+Use a clean API 35 emulator with the test stack on host port 8080.
+The test registers a disposable synthetic adult account, sends one text
+question and signs out. It clears the app's local study data. Use a dedicated
+test deployment. Supply the signing environment described above.
+
+```sh
+./gradlew -PreleaseJourney :app:assembleRelease :app:assembleReleaseAndroidTest
+tools/release-journey.sh stack
+```
+
+To change the origin, add `-PAPI_BASE_URL=https://study.example.org` to
+the Gradle command. Use an origin without a path. For HTTP only the emulator
+host alias 10.0.2.2 is allowed. The default CI job installs aiohttp 3.13.3
+and runs `tools/release-journey.sh fixture` on a free port 8080. It checks
+the actual app against a test double. If the repository variable
+`API_BASE_URL` is set, CI only installs and launches that release to avoid
+creating accounts on arbitrary deployments.
+
 ## Cold launch
 
 Use an unlocked physical Pixel 6 on API 35 with stable temperature. Use a

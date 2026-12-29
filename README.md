@@ -29,14 +29,22 @@ a local scheduling policy. Uninstalling the app clears the deck.
 
 ## Email and password server
 
-Open Account and enter the trusted HTTPS origin of your website_backend
-deployment. To register, choose Create account, read the retention notice
+The signed APK is in the **fifthbrain-release** artifact of the Android
+workflow on main. The default Account URL points to the emulator host at
+`http://10.0.2.2:8080`. Use test accounts only on this unencrypted connection.
+Set `-PAPI_BASE_URL=https://your-host.example` at build time or enter your
+trusted HTTPS origin in Account. To register, choose Create account, read the
+retention notice
 and confirm you are at least 18. The server records the time and Android
-surface. Sign in with your email and password. The origin must have no path. Sessions
-are memory-only and reset on activity recreation. Sign out to revoke the
+surface. Sign in with your email and password. The origin must have no path.
+Authentication tokens are memory-only and reset on activity recreation. Sign out to revoke the
 session. Signing out and requesting account deletion clear all Room tables,
-including device-wide flashcards. SQLCipher encrypts the database with a
-random passphrase wrapped by Android Keystore. On upgrade, the app exports
+including device-wide flashcards and saved tutor text. After a reply, choose
+**Save session** to keep a text copy in **Library → Saved sessions**.
+Anyone using this device can read saved text offline until sign-out.
+Saving again updates the same chat. Audio is excluded.
+
+SQLCipher encrypts the database with a random passphrase wrapped by Android Keystore. On upgrade, the app exports
 the old database to an encrypted file and verifies it before replacement.
 
 Account shows the retention policy and deletion settings. Confirming deletion
