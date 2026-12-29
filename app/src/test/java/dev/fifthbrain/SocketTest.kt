@@ -99,15 +99,19 @@ class SocketTest {
                     )
                     val live =
                         LiveTutor(StudyClient(http, "https://localhost:${server.port}", token))
+                    questions.send(
+                        TextTurn("Queued before authentication", UUID.randomUUID().toString())
+                    )
                     val job = launch { live.stream(questions) {} }
                     val frame = withTimeout(10000) { first.await() }
                     assertEquals("/v1/tutor/connection", server.takeRequest().path)
                     val upgrade = server.takeRequest()
                     assertEquals("/v1/tutor/ws", upgrade.path)
                     assertEquals("jee-tutor.v2", upgrade.getHeader("Sec-WebSocket-Protocol"))
-                    assertTrue(
-                        kotlinx.serialization.json.Json.decodeFromString<Wire>(frame) is V2WsAuth
-                    )
+                    val auth =
+                        kotlinx.serialization.json.Json.decodeFromString<Wire>(frame) as V2WsAuth
+                    assertTrue(auth.token == token)
+                    assertEquals(2, auth.protocol_version)
                     job.cancelAndJoin()
                 }
         }

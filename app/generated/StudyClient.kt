@@ -13,7 +13,7 @@ import java.util.UUID
 class ContractFailure(val error: V2Error) : Exception()
 class StudyClient(val http: HttpClient, val origin: String, private val token: String) {
     internal fun auth(session:String?, cursor:Long?) =
-        V2WsAuth(token, 2, session, cursor, V2WsClientInfo("android", "0.1"))
+        V2WsAuth(token, 2, session, cursor, V2WsClientInfo("android", BuildConfig.VERSION_NAME))
 
     suspend fun getMe(): JsonObject {
         val response = http.get("$origin/v1/me") {

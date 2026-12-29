@@ -1,0 +1,86 @@
+# Android release runbook
+
+## Build and check
+
+Use JDK 21, SDK platform 35, build tools 35.0.0, platform-tools, Python 3
+and Docker. Export ANDROID_HOME and put its platform-tools on PATH.
+Start on clean main with the latest Android workflow green. Increment
+versionCode on every upload and set versionName in app/build.gradle.
+Update CHANGELOG.md with the tested server modes and limitations.
+
+```sh
+tools/check.sh
+tools/smoke.sh
+```
+
+The checks compare generated clients with the pinned inputs, run Python,
+Kotlin, Compose and Room tests, lint and build debug and benchmark artifacts.
+The Docker image serves only a private debug build.
+
+## Signing
+
+Use the original PKCS12 store with alias fifthbrain. Restore RELEASE_STORE
+(absolute path) and RELEASE_PASSWORD (shared key and store password) from
+private storage into the environment of the release shell. Keep the key
+and password backed up separately, outside git and CI artifacts. Disable
+shell tracing. A replacement certificate breaks updates.
+
+```sh
+set -eu
+test -f "${RELEASE_STORE:?}"
+test -n "${RELEASE_PASSWORD:?}"
+./gradlew :app:assembleRelease :app:bundleRelease
+apk=app/build/outputs/apk/release/app-release.apk
+aab=app/build/outputs/bundle/release/app-release.aab
+bt="$ANDROID_HOME/build-tools/35.0.0"
+"$bt/apksigner" verify --print-certs "$apk"
+"$bt/aapt" dump badging "$apk" | grep -E '^package:|application-debuggable'
+jarsigner -verify -strict -keystore "$RELEASE_STORE" -storepass:env RELEASE_PASSWORD "$aab" fifthbrain
+keytool -printcert -jarfile "$aab"
+sha256sum "$apk" "$aab"
+```
+
+Require matching SHA-256 certificate fingerprints on both artifacts and
+the trusted store (v1.0.0 SHA-256
+`e3a663c630f97b113dad450799c4c41bc2054830d4b57f294e0d53682a429cc3`),
+the correct version and no application-debuggable line.
+Check for “jar verified” even with the expected self-signed warning.
+Without signing variables Gradle can build unsigned release variants.
+Never distribute those, debug builds or the debug-signed benchmark target.
+
+## Cold launch
+
+Use an unlocked physical Pixel 6 on API 35 with stable temperature. Use a
+dedicated test device because the benchmark uses the application ID and a
+different signing key. Run from a clean installation.
+
+```sh
+./gradlew :benchmark:connectedBenchmarkAndroidTest
+python3 tools/startup.py benchmark/build/outputs
+```
+
+Record the device, build, ten cold launches with CompilationMode.None,
+median time to initial display and nearest-rank p90. The physical median
+budget is 1500 ms. Main CI records an API 35 emulator sample in the job
+summary and uploads traces for diagnosis. Emulator timings cannot qualify
+the physical budget.
+
+## GitHub Releases
+
+After push and green CI, tag the tested commit with an annotated vX.Y.Z
+tag, push that tag and publish the APK, AAB, checksums and current changelog
+entry using gh release create --verify-tag. Verify downloads with sha256sum
+and compare the release commit to the tag. GitHub Releases is the direct
+channel. Publishing the bundle here does not deploy to Google Play.
+
+## Rollback
+
+Stop distribution by converting the affected release to a draft and
+announce the affected versions. Preserve the tag for audit. Point new
+installers to the previous verified release if one exists. For installed
+devices, revert the regression on main, preserve Room migrations for all
+shipped schemas, bump the version code above the bad build, then test
+an in-place upgrade with saved cards and pending jobs. Sign with the
+same key and publish a patch through the same checks. For 1.0.0 there
+is no earlier public build. Avoid uninstalling or clearing storage because
+that destroys local decks. Never force a database downgrade.

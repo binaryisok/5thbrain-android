@@ -133,14 +133,20 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
     var playback by remember { mutableStateOf<ByteArray?>(null) }
     val scope = rememberCoroutineScope()
     fun submit(q: Question, label: String) {
-        if (questions.trySend(q).isSuccess) {
-            busy = true
-            message = ""
-            transcript += "\nYou · $label\n"
-            audio.reset()
-            opus = false
-            playback = null
-            draft = ""
+        // A waiting receiver can deliver Done inline during trySend.
+        val previous = transcript
+        busy = true
+        message = ""
+        transcript += "\nYou · $label\n"
+        audio.reset()
+        opus = false
+        playback = null
+        draft = ""
+        if (questions.trySend(q).isFailure) {
+            transcript = previous
+            busy = false
+            message = "Couldn’t queue the question. Try again."
+            if (q is TextTurn) draft = q.text
         }
     }
     LifecycleStartEffect(connection) {

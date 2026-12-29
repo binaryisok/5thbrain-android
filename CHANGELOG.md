@@ -1,0 +1,22 @@
+# Changelog
+
+## 1.0.0 (2026-12-29)
+
+First Android release for API 26 and later. Install the signed APK from
+GitHub Releases. The AAB is for bundle distribution tooling.
+
+- Create and review local flashcards offline. Reveal answers and schedule
+  the next review with Again or Good. Personal cards stay on this device.
+- On the email/password backend, request worksheets, retry interrupted
+  submissions, check grading jobs and feedback, and draft tutor prompts
+  from topics. AI results require a working backend worker.
+- On the draft v2 contract, use a deployment's Supabase token to browse
+  lessons, questions, assessments, decks and due cards. Reopen cached
+  pages and submit reviews online. Assessment browsing does not submit exams.
+- Fixed a race where an immediate response could leave Send disabled.
+- Both tutor protocols support text, microphone input, audio replies and
+  reconnect within an open conversation. Sign in again after activity recreation.
+
+Compatibility is based on the checked-in contracts, generated clients and
+local tests. No live deployment certification is implied. See the
+[setup guide](README.md) for server selection and protocol pins.

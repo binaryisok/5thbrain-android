@@ -12,3 +12,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'FifthBrain'
 include ':app'
+include ':benchmark'
