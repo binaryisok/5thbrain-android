@@ -36,3 +36,26 @@ dependencies {
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+
+// Resolve both the test API and compile API through Gradle's retryable cache.
+// Separate configurations prevent version conflict resolution replacing API 34.
+configurations {
+    android34Runtime
+    android35Runtime
+}
+dependencies {
+    android34Runtime 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i7@jar'
+    android35Runtime 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7@jar'
+}
+
+def runtimeDir = layout.buildDirectory.dir('robolectric')
+def prepareRuntime = tasks.register('prepareRobolectric', Sync) {
+    from configurations.android34Runtime, configurations.android35Runtime
+    into runtimeDir
+}
+tasks.withType(Test).configureEach {
+    dependsOn prepareRuntime
+    inputs.files(prepareRuntime)
+    systemProperty 'robolectric.dependency.dir', runtimeDir.get().asFile.absolutePath
+    testLogging.exceptionFormat = 'full'
+}
