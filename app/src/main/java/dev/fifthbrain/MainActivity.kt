@@ -12,6 +12,6 @@ class StudyApp : android.app.Application() {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Library((application as StudyApp).database.cards()) } }
+        setContent { MaterialTheme { Study((application as StudyApp).database) } }
     }
 }

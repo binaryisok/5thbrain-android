@@ -13,7 +13,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
-fun Library(dao: Cards) {
+fun Library(dao: Cards, account: StudyAccount? = null) {
+    val history =
+        if (account == null) emptyList()
+        else
+            key(account) {
+                remember { account.cache.observe(account.owner) }
+                    .collectAsStateWithLifecycle(emptyList())
+                    .value
+            }
     val cards by remember(dao) { dao.observe() }.collectAsStateWithLifecycle(initialValue = null)
     var reviewing by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -80,6 +88,21 @@ fun Library(dao: Cards) {
                     Text("Save card")
                 }
                 if (error) Text("Couldn’t save. Check storage and try again.")
+            }
+            if (history.isNotEmpty()) {
+                item {
+                    Text("Worksheet topics", style = MaterialTheme.typography.titleMedium)
+                    Text("Use a topic to draft a new device-only flashcard.")
+                }
+                items(history.distinctBy { it.topic }, key = { it.requestKey }) { row ->
+                    OutlinedButton(
+                        enabled = prompt.isEmpty() && !saving,
+                        onClick = { prompt = row.topic },
+                    ) {
+                        Text(row.topic + " · " + (row.status ?: "Unconfirmed"))
+                    }
+                }
+                item { Text("Saved cards", style = MaterialTheme.typography.titleMedium) }
             }
             val deck = cards
             when {

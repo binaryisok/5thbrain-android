@@ -30,8 +30,10 @@ interface Cards {
     @Insert suspend fun add(card: Card): Long
 }
 
-@Database(entities = [Card::class], version = 2)
+@Database(entities = [Card::class, Worksheet::class], version = 3)
 abstract class StudyDatabase : RoomDatabase() {
+    abstract fun worksheets(): Worksheets
+
     abstract fun cards(): Cards
 
     companion object {
@@ -43,7 +45,8 @@ abstract class StudyDatabase : RoomDatabase() {
                         db.execSQL(
                             "ALTER TABLE cards ADD COLUMN intervalDays INTEGER NOT NULL DEFAULT 0"
                         )
-                    }
+                    },
+                    androidx.room.migration.Migration(2, 3) { db -> db.execSQL(CREATE_WORKSHEETS) },
                 )
                 .build()
     }

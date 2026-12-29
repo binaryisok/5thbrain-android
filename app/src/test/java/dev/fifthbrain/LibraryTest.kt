@@ -23,6 +23,22 @@ class CardTest {
 @Config(sdk = [34])
 class LibraryTest {
     @Test
+    fun worksheetCacheIsScopedDurableAndExpires() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val row = Worksheet("a", "key", "Force", 3, "id", "running", 100)
+        StudyDatabase.open(context, "cache.db").withDatabase { it.worksheets().save(row) }
+        StudyDatabase.open(context, "cache.db").withDatabase {
+            val cache = it.worksheets()
+            assertTrue(cache.observe("b").first().isEmpty())
+            assertEquals(row, cache.find("a", "key"))
+            assertFalse(row.needsSync(30099))
+            assertTrue(row.needsSync(30100))
+            cache.save(row.copy(status = "succeeded"))
+            assertFalse(cache.observe("a").first().single().needsSync(Long.MAX_VALUE))
+        }
+    }
+
+    @Test
     fun upgradePreservesCardsAndGrades() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "upgrade.db"
