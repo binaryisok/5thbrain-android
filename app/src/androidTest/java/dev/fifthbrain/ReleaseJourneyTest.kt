@@ -27,6 +27,12 @@ class ReleaseJourneyTest {
         }
     }
 
+    private fun awaitField(label: String, value: String = "") {
+        val field = hasText(label) and hasSetTextAction() and isEnabled()
+        val matcher = if (value.isEmpty()) field else field and hasText(value, substring = true)
+        ui.waitUntil(60000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private fun tap(label: String) {
         ui.onNodeWithText(label).performScrollTo().assertIsEnabled().performClick()
     }
@@ -48,7 +54,12 @@ class ReleaseJourneyTest {
         val password = "Aa9!" + UUID.randomUUID()
         await("JEE study")
         ui.onNodeWithText("Account").assertIsDisplayed().performClick()
-        ui.onNodeWithText("Server URL").assertTextContains(BuildConfig.API_BASE_URL)
+        awaitField("Server URL", BuildConfig.API_BASE_URL)
+        ui.onNode(hasText("Server URL") and hasSetTextAction())
+            .assertIsEnabled()
+            .assertTextContains(BuildConfig.API_BASE_URL)
+        awaitField("Email")
+        awaitField("Password")
         ui.onNodeWithText("Email").performTextInput(email)
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Create account")
