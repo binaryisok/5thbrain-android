@@ -1,5 +1,6 @@
 package dev.fifthbrain
 
+import android.graphics.Bitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +25,15 @@ class ReleaseJourneyTest {
         ui.onNodeWithText(label).performScrollTo().assertIsEnabled().performClick()
     }
 
+    private fun screenshot(name: String) {
+        ui.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        instrumentation.targetContext.openFileOutput("$name.png", 0).use {
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+
     @Test
     fun registerSignInChatSaveAndClear() {
         val mode = InstrumentationRegistry.getArguments().getString("journey")
@@ -44,6 +54,7 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Sign in")
         await("Answer grading")
+        if (mode == "stack" && BuildConfig.DEBUG) screenshot("signed-in-home")
         tap("Tutor")
         ui.onNodeWithText("Ask a question").performTextInput("What is two plus two?")
         tap("Send")
@@ -57,6 +68,7 @@ class ReleaseJourneyTest {
             }
         )
         if (mode == "fixture") await("Four", true)
+        if (mode == "stack" && BuildConfig.DEBUG) screenshot("tutor-reply")
         tap("Save session")
         await("Session saved")
         tap("Library")

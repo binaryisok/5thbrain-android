@@ -14,10 +14,19 @@ case "$mode" in
   *) exit 2 ;;
 esac
 
-adb install app/build/outputs/apk/release/app-release.apk
-adb install -t app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+variant=${2:-release}
+adb install "app/build/outputs/apk/$variant/app-$variant.apk"
+adb install -t "app/build/outputs/apk/androidTest/$variant/app-$variant-androidTest.apk"
 result="$(mktemp)"
 adb shell am instrument -w -e journey "$mode" -e class dev.fifthbrain.ReleaseJourneyTest \
     dev.fifthbrain.test/androidx.test.runner.AndroidJUnitRunner | tee "$result"
 grep -Fq 'OK (1 test)' "$result"
 rm -f "$result"
+
+if [[ "$mode" == stack && "$variant" == debug ]]; then
+    mkdir -p docs/evidence
+    for name in signed-in-home tutor-reply; do
+        adb exec-out run-as dev.fifthbrain cat "files/$name.png" > "docs/evidence/$name.png"
+        test -s "docs/evidence/$name.png"
+    done
+fi
