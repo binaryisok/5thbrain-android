@@ -196,6 +196,26 @@ bordered answer card, save action and mic composer above the open keyboard.
 The debug build used the pinned live stack with a simulated upstream model.
 The journey also verified saving, card review, reopening and sign-out.
 
+## Offline groundwork (M4)
+
+Room schema 7 adds `cached_lessons` (v2 `LessonSummary`) and `cached_cards`
+(v2 `Card`), keyed by owner and server id, in `OfflineCache.kt`. Each row
+has a `version` column: `updated_at` for cards and `created_at` for lessons,
+since the contract has no lesson `updated_at`, both in epoch milliseconds.
+A write replaces a stored row only at the same or a higher version, so a
+late page cannot roll back a newer copy. Pages are mapped in full before
+any write, and a page missing a required field stores nothing. Lessons keep
+the server order through a caller-supplied page offset. Cards can be read
+per deck or as due at a given instant. Sign-out clears both tables with the
+rest of the database. Migration 6 to 7 only creates the tables.
+`OfflineCacheTest` covers order, owner scoping, reopen, the version guard,
+malformed pages, the due boundary, sign-out and the upgrade from the
+exported v6 schema. It also checks that every cached field is required by
+the pinned contract. The screens still read the JSON `snapshots` cache.
+Filling these tables from list responses, pruning deleted rows and offline
+reads in the UI are open. The change is client-only, so it does not affect
+the website_backend platform smoke test, which was not run here.
+
 ## Visual design
 
 ### Applied

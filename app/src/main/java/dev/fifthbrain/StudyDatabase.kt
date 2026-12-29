@@ -32,8 +32,16 @@ interface Cards {
 
 @Database(
     entities =
-        [Card::class, Worksheet::class, Evaluation::class, Snapshot::class, SavedSession::class],
-    version = 6,
+        [
+            Card::class,
+            Worksheet::class,
+            Evaluation::class,
+            Snapshot::class,
+            SavedSession::class,
+            CachedLesson::class,
+            CachedCard::class,
+        ],
+    version = 7,
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun worksheets(): Worksheets
@@ -41,6 +49,8 @@ abstract class StudyDatabase : RoomDatabase() {
     abstract fun sessions(): SavedSessions
 
     abstract fun cards(): Cards
+
+    abstract fun offline(): OfflineCache
 
     companion object {
         fun open(context: Context) = encryptedDatabase(context)
@@ -60,6 +70,10 @@ abstract class StudyDatabase : RoomDatabase() {
                     },
                     androidx.room.migration.Migration(4, 5) { db -> db.execSQL(CREATE_SNAPSHOTS) },
                     androidx.room.migration.Migration(5, 6) { db -> db.execSQL(CREATE_SESSIONS) },
+                    androidx.room.migration.Migration(6, 7) { db ->
+                        db.execSQL(CREATE_CACHED_LESSONS)
+                        db.execSQL(CREATE_CACHED_CARDS)
+                    },
                 )
     }
 }
