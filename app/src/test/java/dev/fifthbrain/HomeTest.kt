@@ -1,6 +1,6 @@
 package dev.fifthbrain
 
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import org.junit.Rule
@@ -17,5 +17,14 @@ class HomeTest {
     @Test
     fun opensStudyHome() {
         ui.onNodeWithText("JEE study").assertIsDisplayed()
+        ui.onNodeWithText("Save card").assertIsNotEnabled()
+        ui.onNodeWithText("Question").performTextInput("Force")
+        ui.onNodeWithText("Answer").performTextInput("ma")
+        ui.onNodeWithText("Save card").performClick()
+        ui.waitUntil(5000) {
+            ui.onAllNodes(hasText("Force") and !hasSetTextAction())
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
     }
 }
