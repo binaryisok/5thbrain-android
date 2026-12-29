@@ -4,10 +4,12 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.fifthbrain.theme.Spacing
@@ -152,7 +154,7 @@ internal suspend fun attempt(report: (String) -> Unit, block: suspend () -> Unit
 }
 
 @Composable
-private fun Assessment(
+internal fun Assessment(
     account: StudyAccount,
     rows: List<Worksheet>,
     topic: String,
@@ -184,51 +186,77 @@ private fun Assessment(
         }
     }
     LazyColumn(
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.imePadding(),
+        contentPadding = PaddingValues(Spacing.s5),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s4),
     ) {
         item { Text("Worksheets", style = MaterialTheme.typography.headlineMedium) }
         item {
-            OutlinedTextField(topic, { if (it.length <= 160) edit(it) }, label = { Text("Topic") })
-        }
-        item {
-            OutlinedTextField(
-                count,
-                { count = it },
-                singleLine = true,
-                label = { Text("Questions (1–50)") },
-            )
-        }
-        item {
-            val qty = count.toIntOrNull()
-            Button(
-                enabled = !busy && topic.isNotBlank() && qty != null && qty in 1..50,
-                onClick = {
-                    val value = topic.trim()
-                    runRequest { account.submit(value, requireNotNull(qty)) }
-                },
-            ) {
-                Text("Request worksheet")
+            StudyCard {
+                val qty = count.toIntOrNull()
+                val valid = qty != null && qty in 1..50
+                Text("Create a practice set", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(
+                    topic,
+                    { if (it.length <= 160) edit(it) },
+                    Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    singleLine = true,
+                    label = { Text("Topic") },
+                    placeholder = { Text("e.g. Laws of motion") },
+                    shape = MaterialTheme.shapes.medium,
+                )
+                OutlinedTextField(
+                    count,
+                    { count = it },
+                    Modifier.fillMaxWidth(),
+                    enabled = !busy,
+                    singleLine = true,
+                    isError = !valid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    label = { Text("Questions (1–50)") },
+                    shape = MaterialTheme.shapes.medium,
+                )
+                if (!valid)
+                    Text(
+                        "Enter a whole number from 1 to 50.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                Button(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                    shape = MaterialTheme.shapes.medium,
+                    enabled = !busy && topic.isNotBlank() && valid,
+                    onClick = {
+                        val value = topic.trim()
+                        runRequest { account.submit(value, requireNotNull(qty)) }
+                    },
+                ) {
+                    Text("Request worksheet")
+                }
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (message.isNotEmpty())
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
             }
-            if (busy) LinearProgressIndicator()
-            if (message.isNotEmpty()) Text(message)
         }
         items(rows, key = { it.requestKey }) { row ->
-            ElevatedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(row.topic, style = MaterialTheme.typography.titleMedium)
-                    Text("${row.quantity} questions · ${row.status?:"Unconfirmed"}")
-                    Text(
-                        "Saved " +
-                            java.text.DateFormat.getDateTimeInstance()
-                                .format(java.util.Date(row.updated))
-                    )
-                    TextButton(
-                        enabled = !busy,
-                        onClick = { runRequest { account.sync(row.requestKey) } },
-                    ) {
-                        Text(if (row.jobId == null) "Retry submission" else "Refresh status")
-                    }
+            StudyCard {
+                Text(row.topic, style = MaterialTheme.typography.titleMedium)
+                Text("${row.quantity} questions · ${row.status?:"Unconfirmed"}")
+                Text(
+                    "Saved " +
+                        java.text.DateFormat.getDateTimeInstance()
+                            .format(java.util.Date(row.updated))
+                )
+                TextButton(
+                    enabled = !busy,
+                    onClick = { runRequest { account.sync(row.requestKey) } },
+                ) {
+                    Text(if (row.jobId == null) "Retry submission" else "Refresh status")
                 }
             }
         }

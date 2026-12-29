@@ -54,7 +54,10 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Sign in")
         await("Answer grading")
-        if (mode == "stack" && BuildConfig.DEBUG) screenshot("signed-in-home")
+        if (mode == "stack" && BuildConfig.DEBUG) {
+            ui.onNodeWithText("Request worksheet").assertIsNotEnabled()
+            screenshot("assessment")
+        }
         ui.onNodeWithText("Tutor").assertIsDisplayed().performClick()
         ui.onNodeWithText("Ask a question").performTextInput("What is two plus two?")
         tap("Send")

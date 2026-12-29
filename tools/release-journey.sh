@@ -25,7 +25,7 @@ rm -f "$result"
 
 if [[ "$mode" == stack && "$variant" == debug ]]; then
     mkdir -p docs/evidence
-    for name in signed-in-home tutor-reply; do
+    for name in assessment tutor-reply; do
         adb exec-out run-as dev.fifthbrain cat "files/$name.png" > "docs/evidence/$name.png"
         test -s "docs/evidence/$name.png"
     done
