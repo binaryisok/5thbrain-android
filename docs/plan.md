@@ -74,6 +74,44 @@ generation time. Emulator timing is too noisy for release budget decisions.
 
 ## Release qualification · 2026-12-29
 
+### Verification status
+
+Verified, on CI emulators (API 35, Pixel 6 profile) or the JVM:
+
+- Signed release build, apksigner check and the release journey against a
+  loopback HTTP and WebSocket fixture: 18+ registration gate, registration,
+  sign-in, a tutor text reply, saving and reopening the chat, card review and
+  sign-out with an empty library afterwards. The journey now waits for an
+  enabled, editable Server URL field that holds the configured origin before
+  typing, instead of asserting on the first frame.
+- The same journey on a debug build against the pinned eight-service live
+  stack with a simulated upstream model (runs listed below).
+- Auth-first tutor socket, reconnect, cursor resume and duplicate
+  suppression (JVM WebSocket tests). SQLCipher Room migration and wipe on
+  sign-out (device tests). Ten-launch cold-start benchmark: 539.2 ms median
+  on the emulator against a 1500 ms budget.
+- Green Android CI on main at `60b6c58` ([run 52568583628](https://github.com/binaryisok/5thbrain-android/actions/runs/52568583628)):
+  unit and Robolectric tests, lint, device tests, cold-start benchmark and
+  the signed release journey all passed.
+
+Partial:
+
+- Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
+  and saved sessions use the design tokens and have Robolectric checks in
+  the dark scheme only. Flashcard review, answer grading and several
+  account notices keep earlier layouts. No emulator screenshot shows the
+  restyled Worksheets, Account, Library, Learn or saved sessions screens.
+  Light mode, large fonts and TalkBack have no checks. See
+  [Visual design](#visual-design) for the full list.
+- Live stack runs covered text chat only, with a simulated model. The
+  published 1.0.0 APK was not retested against the live stack.
+
+Unverified, because no physical device was available:
+
+- Installation on a physical phone, offline review in airplane mode,
+  voice recording and playback, upgrade from an earlier install, and the
+  1500 ms cold-start budget on a thermally stable Pixel 6 API 35.
+
 ### Build and distribution
 
 Each main push runs Android CI. Download the **fifthbrain-release** artifact
