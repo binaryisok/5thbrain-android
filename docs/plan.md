@@ -90,9 +90,15 @@ Verified, on CI emulators (API 35, Pixel 6 profile) or the JVM:
   suppression (JVM WebSocket tests). SQLCipher Room migration and wipe on
   sign-out (device tests). Ten-launch cold-start benchmark: 539.2 ms median
   on the emulator against a 1500 ms budget.
-- Green Android CI on main at `60b6c58` ([run 52568583628](https://github.com/binaryisok/5thbrain-android/actions/runs/52568583628)):
+- Green Android CI on main at `f4f590a` ([run 52571724730](https://github.com/binaryisok/5thbrain-android/actions/runs/52571724730)):
   unit and Robolectric tests, lint, device tests, cold-start benchmark and
-  the signed release journey all passed.
+  the signed release journey all passed. The Robolectric Journey and saved
+  sessions tests now run Room queries inline, which removes their
+  background-scheduling timeouts.
+- Open: run 52569345961 at `f197b05` timed out once waiting for an enabled
+  Password field after registration. The cause is not known. The journey now
+  prints the semantics tree when a field wait times out, so a repeat will
+  show the screen state. Later runs at `fa1a50d` and `f4f590a` passed this step.
 
 Partial:
 
