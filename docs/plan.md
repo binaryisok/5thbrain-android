@@ -357,6 +357,29 @@ the website_backend platform smoke test, which was not run here.
   order, headings, type and text colours, card fill, border, gutter and
   divider pixels, the error-outlined danger card and button, 48 dp row
   targets, the busy state and the light-scheme card colours.
+- Screenshot suite: `ScreenshotTest` renders 22 screen states in the dark
+  and light schemes (44 goldens, 400 × 800 px at mdpi, Robolectric native
+  graphics, en-US, UTC, fixed clock) and compares them with PNGs in
+  `app/src/test/screenshots`. The states are: signed-out Library, Learn,
+  Worksheets, Tutor, Account and registration through the real app root;
+  and, under the top tabs, signed-in Library, review prompt, answer and
+  completion, saved sessions empty, list and transcript, Learn, Worksheets
+  with and without requests, Answer grading, Tutor starters, answer and
+  failed turn, Account and deletion confirmation. A pixel counts as changed
+  when any channel moves by more than 2. A screen fails when more than
+  0.02% of its pixels change (64 px), or when its size changes or its golden
+  is missing. `GoldenTest` checks these thresholds, that the goldens match
+  the screen list exactly, and that a real screen in the wrong scheme fails.
+  Changing the dark `primary` token by 4 in the blue channel failed all 22
+  dark shots. Limits: signed-in screens render without the app root,
+  because the root cannot sign in without a network. So the Worksheets and
+  Answer grading switch row is not captured. The deletion warning paragraph
+  is masked because the app computes its deadline from `Instant.now()`.
+  Signed-out Account shots are skipped when the build sets a non-default
+  `API_BASE_URL`. `RemoteStudy` is not reachable from the app and is not
+  captured. The goldens were recorded on Linux x86_64. The change is
+  test-only, so it cannot affect the website_backend platform smoke test,
+  which was not run here.
 
 ### Remaining
 
@@ -366,8 +389,9 @@ the website_backend platform smoke test, which was not run here.
   blocked-account notices with their Export data button. Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
   used anywhere.
-- Light mode has visual checks only for signed-in Account. All other
-  Robolectric colour assertions use the dark scheme.
+- Light mode token assertions exist only for signed-in Account. Every
+  screen is covered in both schemes by the screenshot suite below, which
+  detects drift but does not check renders against the design tokens.
 - Library and Learn use level 1 cards and a 16 dp gutter; Worksheets,
   signed-out Account and saved sessions still use StudyCard (surface2, lg
   shape, no border) in a 20 dp gutter (A-16, A-17). Light mode is not

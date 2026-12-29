@@ -37,6 +37,12 @@ jobs:
           ls "$SDK"
       - uses: gradle/actions/setup-gradle@v4
       - run: tools/check.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-diffs
+          path: app/build/outputs/screenshots
+          if-no-files-found: ignore
       - run: tools/smoke.sh
   startup:
     if: github.ref == 'refs/heads/main'

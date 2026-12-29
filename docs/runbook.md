@@ -17,6 +17,17 @@ The checks compare generated clients with the pinned inputs, run Python,
 Kotlin, Compose and Room tests, lint and build debug and benchmark artifacts.
 The Docker image serves only a private debug build.
 
+The unit tests include `ScreenshotTest`, which renders every screen in the
+dark and light schemes and compares each render with a golden PNG in
+`app/src/test/screenshots`. On drift, the actual, expected and diff images
+are written to `app/build/outputs/screenshots/testDebugUnitTest/`, and CI
+uploads them as the **screenshot-diffs** artifact. After an intended visual
+change, re-record the goldens, review the PNG diff and commit them:
+
+```sh
+./gradlew :app:testDebugUnitTest -PrecordScreenshots --tests 'dev.fifthbrain.ScreenshotTest'
+```
+
 ## Signing
 
 Use the original PKCS12 store with alias fifthbrain. Restore RELEASE_STORE

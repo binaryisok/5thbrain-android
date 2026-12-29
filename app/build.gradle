@@ -107,3 +107,15 @@ tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.dir', runtimeDir.get().asFile.absolutePath
     testLogging.exceptionFormat = 'full'
 }
+
+// Screenshot goldens: ScreenshotTest compares against src/test/screenshots and writes drift
+// images under build/outputs/screenshots. -PrecordScreenshots rewrites the goldens instead.
+def goldens = file('src/test/screenshots')
+def recordScreenshots = providers.gradleProperty('recordScreenshots').isPresent()
+tasks.withType(Test).configureEach {
+    inputs.dir(goldens).withPropertyName('screenshotGoldens').withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty 'screenshots.golden', goldens.absolutePath
+    systemProperty 'screenshots.out', layout.buildDirectory.dir("outputs/screenshots/$name").get().asFile.absolutePath
+    systemProperty 'screenshots.record', recordScreenshots.toString()
+    if (recordScreenshots) outputs.upToDateWhen { false }
+}
