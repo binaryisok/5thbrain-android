@@ -15,10 +15,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew --no-daemon -PAPI_BASE_URL=http://10.0.2.2:18080 :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Start platform and verify services
-        run: |
-          git clone --depth 1 https://github.com/binaryisok/website_backend "$RUNNER_TEMP/platform"
-          cd "$RUNNER_TEMP/platform"
-          KEEP_STACK=1 ./deploy/platform/run.sh
+        run: tools/live-platform.sh
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
