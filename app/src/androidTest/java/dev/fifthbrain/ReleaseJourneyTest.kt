@@ -81,7 +81,7 @@ class ReleaseJourneyTest {
             screenshot("assessment")
         }
         ui.onNodeWithText("Tutor").assertIsDisplayed().performClick()
-        ui.onNodeWithText("Ask a question").performTextInput("What is two plus two?")
+        ui.onNodeWithText("Ask anything").performTextInput("What is two plus two?")
         tap("Send")
         await("Save session")
         ui.onNodeWithText("What is two plus two?").assertExists()

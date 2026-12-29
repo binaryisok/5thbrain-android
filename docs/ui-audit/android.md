@@ -35,7 +35,11 @@ mislead a student inside an account flow go first, ahead of layout and
 navigation departures: A-28 hides the Register button below the fold and
 A-30 styles the irreversible deletion like a routine action. After the
 review session (A-22), A-23 and A-27 came next because they mislead the
-student about what is due and whether grading failed, followed by A-04. A
+student about what is due and whether grading failed, followed by A-04.
+The Tutor followed: A-08 first, because raw error codes and a dead failed
+turn mislead the student, then A-07 and A-09. The parts of A-07 and A-08
+that need frames the active tutor socket does not have were split out as
+A-37 and A-36. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -60,9 +64,9 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Fixed |
 | A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Open |
 | A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Open |
-| A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Open |
-| A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes | Open |
-| A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Open |
+| A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Fixed |
+| A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes | Fixed |
+| A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Fixed |
 | A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row | Open |
 | A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Open |
 | A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Open |
@@ -89,6 +93,8 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Open |
 | A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader | Open |
 | A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture | Open |
+| A-36 | S2 | Tutor (J2-02) | No Stop while a reply streams (blocked: tutor socket v1 has no interrupt frame) | Open |
+| A-37 | S2 | Tutor (J2-02) | Composer has no camera or attach button (blocked: tutor socket v1 has no image frame) | Open |
 
 ## Shell and navigation
 
@@ -188,6 +194,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   across the bottom and is cut off by the corners. The field uses a label
   rather than a placeholder, so the label jumps above the cursor on focus.
   There is no attach or camera button.
+- **Status:** Fixed. The composer field (`ComposerField` in `TutorParts.kt`) is borderless: container and indicator colours are transparent in every state, so no line draws when focused, and it shows the placeholder "Ask anything" in `text-3` instead of a floating label. The placeholder leaves out "or snap a question" until photo questions exist. The camera or attach button needs an image frame that the active tutor socket does not have, so it moved to A-37. `app/src/test/java/dev/fifthbrain/TutorStatesTest.kt` checks the placeholder, the absence of the old label, and that no primary-colour pixel draws along the bottom of the focused field.
 
 ### A-08 · Streaming and error states
 
@@ -202,6 +209,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   turn failed." with no retry for that turn. A `TutorError` shows the raw
   `code · request_id` string to the student. Rate limiting and offline have
   no distinct message.
+- **Status:** Fixed. A failed turn reads "The tutor stopped before finishing this answer." with a 48 dp outlined Try again button. Try again removes the failed turn and its partial answer and sends the same question under a new `client_message_id`. Socket errors map to plain text (`TutorError.problem()` in `TutorParts.kt`): `QUOTA` reads as a limit with no retry, `BUSY`, `CONFLICT` and `INTERNAL_ERROR` offer Try again, and `BAD_REQUEST` puts the question back in the composer. The request id shows as a muted "Reference …" line instead of the raw `code · request_id`. A connection that fails with an unknown host, refused connection or no route reads as offline, and says a question in flight is sent again on reconnect. Stop needs an interrupt frame that the active tutor socket does not have, so it moved to A-36. `app/src/test/java/dev/fifthbrain/TutorStatesTest.kt` checks the retry path, the rate-limit, busy and bad-request texts and the offline message.
 
 ### A-09 · Empty conversation is blank
 
@@ -213,6 +221,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   suggestion chips above the composer.
 - **Actual:** A new conversation shows only the "Tutor" heading above an
   empty area. Nothing suggests what to ask.
+- **Status:** Fixed. An empty conversation shows "Start with a question" and one starter prompt per subject (Physics, Chemistry, Maths), each a 48 dp outlined row with an 8 dp subject-colour dot and the subject name. After a complete answer, "Explain step by step" and "Try a harder one" suggestion chips (radius `full`, 32 dp) sit above the composer. Tapping a starter or chip sends it as a text turn, and both are disabled while a turn is running or the socket is disconnected. The follow-ups are fixed text because the tutor socket sends no suggestions. `app/src/test/java/dev/fifthbrain/TutorStatesTest.kt` checks the starters, that a tap sends the prompt, that starters leave after the first turn and that a chip sends a follow-up.
 
 ### A-10 · Answers are plain text
 
@@ -564,6 +573,38 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   saved sessions and Answer grading are never captured. A re-run of the live
   journey should refresh the committed PNGs and add the others before the
   next visual audit.
+
+## Tutor socket limits
+
+### A-36 · No Stop while a reply streams
+
+- **Severity:** S2
+- **Reference:** J2-02 states (streaming, stopped)
+- **Evidence:** code only
+- **Code:** `TutorSocket.kt`, `Tutor.kt`
+- **Expected:** A Stop control while a reply streams that ends the turn on
+  the server and keeps the text received so far.
+- **Actual:** Split from A-08. The app talks to the tutor over the v1
+  socket (`network/tutor/client.json`), whose client frames are only
+  `auth`, `text` and `voice`. Without an interrupt frame, a Stop would only
+  hide the stream while the server keeps generating, and the socket's
+  resend of a pending turn on reconnect would bring it back. The v2
+  protocol has `interrupt`, so this is blocked until the app moves to the
+  v2 socket (`LiveTutor.kt`). Recorded as blocked in `docs/plan.md`.
+
+### A-37 · Composer has no camera or attach button
+
+- **Severity:** S2
+- **Reference:** design-system.md "Composer"; `02-tutor-chat.png`; J2-03
+- **Evidence:** `docs/evidence/tutor-reply.png`
+- **Code:** `TutorParts.kt`, `TutorSocket.kt`
+- **Expected:** A camera/attach button at the start of the composer that
+  opens the ask-from-photo flow, and the placeholder "Ask anything, or snap
+  a question".
+- **Actual:** Split from A-07. The v1 socket cannot carry an image, and
+  the v2 `image_with_text` frame needs completed `tutor_image` uploads, so a
+  button would lead nowhere. The composer shows "Ask anything" until photo
+  questions exist. Recorded as blocked in `docs/plan.md`.
 
 ## Missing reference screens
 

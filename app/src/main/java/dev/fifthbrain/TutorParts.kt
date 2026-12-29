@@ -1,0 +1,196 @@
+package dev.fifthbrain
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.fifthbrain.theme.*
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
+import java.util.UUID
+
+internal const val COMPOSER_PLACEHOLDER = "Ask anything"
+
+internal class Starter(val subject: String, val dark: Color, val light: Color, val prompt: String)
+
+internal val starters =
+    listOf(
+        Starter(
+            "Physics",
+            DarkColors.subjectPhysics,
+            LightColors.subjectPhysics,
+            "Explain projectile motion with an example",
+        ),
+        Starter(
+            "Chemistry",
+            DarkColors.subjectChemistry,
+            LightColors.subjectChemistry,
+            "Why is benzene so stable?",
+        ),
+        Starter(
+            "Maths",
+            DarkColors.subjectMaths,
+            LightColors.subjectMaths,
+            "How do I integrate x·eˣ by parts?",
+        ),
+    )
+
+internal val followUps = listOf("Explain step by step", "Try a harder one")
+
+/** What the student reads after a failed turn, and whether the same turn can be sent again. */
+internal class TurnProblem(val message: String, val retry: Boolean, val reference: String = "")
+
+/** Maps tutor socket error codes (network/tutor/server.json) to student-facing text. */
+internal fun TutorError.problem(): TurnProblem {
+    val (text, retry) =
+        when (code) {
+            "QUOTA" -> "You’ve reached the tutor limit for now. Try again later." to false
+            "BUSY" -> "The tutor is busy. Try again in a moment." to true
+            "BAD_REQUEST" ->
+                "The tutor couldn’t read that question. Edit it and send again." to false
+            "CONFLICT" -> "The tutor is still on another question here. Try again." to true
+            else -> "The tutor ran into a problem. Try again." to true
+        }
+    return TurnProblem(text, retry, request_id)
+}
+
+internal val failedTurn = TurnProblem("The tutor stopped before finishing this answer.", true)
+
+internal fun connectionProblem(e: Throwable, waiting: Boolean): String {
+    val offline =
+        generateSequence(e) { it.cause }
+            .take(8)
+            .any {
+                it is UnknownHostException || it is ConnectException || it is NoRouteToHostException
+            }
+    return when {
+        offline && waiting -> "You’re offline. Your question will be sent when you reconnect."
+        offline -> "You’re offline. Check your connection, then tap Reconnect."
+        else -> "Connection lost. Reconnect or sign in again."
+    }
+}
+
+/** The same question under a new id, so the server treats it as a new turn. */
+internal fun Question.again(): Question =
+    when (this) {
+        is TextTurn -> TextTurn(text, UUID.randomUUID().toString())
+        is VoiceTurn -> VoiceTurn(audio, UUID.randomUUID().toString())
+    }
+
+@Composable
+internal fun TutorProblem(message: String, reference: String, onRetry: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+        Text(message, color = colors.error, style = StudyType.bodySm)
+        if (reference.isNotBlank())
+            Text("Reference $reference", color = colors.onSurfaceVariant, style = StudyType.caption)
+        if (onRetry != null)
+            OutlinedButton(
+                onRetry,
+                Modifier.padding(top = Spacing.s1).heightIn(min = Spacing.s12),
+                shape = Shape.md,
+            ) {
+                Text("Try again")
+            }
+    }
+}
+
+/** Starter prompts for an empty conversation, one per subject (J2-01). */
+@Composable
+internal fun TutorStarters(dark: Boolean, enabled: Boolean, ask: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        Text("Start with a question", style = StudyType.title)
+        Text(
+            "Pick one or type your own below.",
+            style = StudyType.bodySm,
+            color = colors.onSurfaceVariant,
+        )
+        starters.forEach { starter ->
+            Surface(
+                { ask(starter.prompt) },
+                Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                enabled = enabled,
+                shape = Shape.md,
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Column(
+                    Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s3),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.s1),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                    ) {
+                        Box(
+                            Modifier.size(8.dp)
+                                .background(if (dark) starter.dark else starter.light, CircleShape)
+                        )
+                        Text(
+                            starter.subject,
+                            style = StudyType.labelSm,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Text(starter.prompt, style = StudyType.body)
+                }
+            }
+        }
+    }
+}
+
+/** Follow-up suggestion chips above the composer once an answer is complete (J2-02). */
+@Composable
+internal fun TutorFollowUps(enabled: Boolean, ask: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        followUps.forEach { text ->
+            SuggestionChip(
+                { ask(text) },
+                { Text(text, style = StudyType.label) },
+                enabled = enabled,
+                shape = Shape.full,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            )
+        }
+    }
+}
+
+/** A borderless field for the composer: no indicator line and a placeholder, not a label. */
+@Composable
+internal fun ComposerField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    readOnly: Boolean,
+    placeholderColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    val clear = Color.Transparent
+    TextField(
+        value,
+        onValueChange,
+        modifier,
+        readOnly = readOnly,
+        placeholder = { Text(COMPOSER_PLACEHOLDER, color = placeholderColor) },
+        maxLines = 4,
+        shape = Shape.xl,
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = clear,
+                unfocusedContainerColor = clear,
+                disabledContainerColor = clear,
+                errorContainerColor = clear,
+                focusedIndicatorColor = clear,
+                unfocusedIndicatorColor = clear,
+                disabledIndicatorColor = clear,
+                errorIndicatorColor = clear,
+            ),
+    )
+}

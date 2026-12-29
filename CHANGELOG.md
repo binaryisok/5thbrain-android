@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Tutor: a failed answer has a Try again button that sends the question
+  again. Errors read as plain sentences (for example the usage limit or
+  being offline) instead of raw codes. A new chat suggests a starter
+  question for each subject, and finished answers offer follow-up chips.
+  The message box no longer draws a line when focused and shows an
+  "Ask anything" hint.
 - Registration: the 18+ confirmation is one checkbox control, so tapping
   its label toggles it and TalkBack reads the label with the state. The
   confirmation and Register button now sit directly under the fields,

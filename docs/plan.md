@@ -72,6 +72,12 @@ changes can shift reviews. Local decks remain device-only until M4.
 Live M3 qualification requires a running backend. Track incompatible schema changes at
 generation time. Emulator timing is too noisy for release budget decisions.
 
+Blocked: Tutor Stop (audit A-36) and the composer camera button (A-37).
+The app uses the v1 tutor socket, whose client frames are only auth, text
+and voice. Stop needs the v2 `interrupt` frame and the camera needs v2
+`image_with_text` with tutor image uploads. Both wait for the move to the
+v2 socket (`LiveTutor`).
+
 ## Release qualification · 2026-12-29
 
 ### Verification status
@@ -234,6 +240,12 @@ the website_backend platform smoke test, which was not run here.
   17 sp Inter and 29 sp line height, and a raised composer that switches
   between microphone and Send. Save, recording and playback use the existing
   flows. Robolectric checks the reading style on a streamed answer.
+  The composer field is borderless with an "Ask anything" placeholder. An
+  empty conversation offers one starter prompt per subject, and a complete
+  answer offers two follow-up chips; both send a text turn. A failed turn
+  offers Try again, which replaces the turn and resends the question. Socket
+  error codes and offline connections read as plain text with a muted
+  request reference. TutorStatesTest checks these states.
 - Worksheets, Account, Library and Learn place content on StudyCard
   surfaces (surface2, large 14 dp shape, 16 dp padding) inside a 20 dp page
   gutter on the background colour. Fields and primary buttons use the medium
@@ -334,13 +346,13 @@ the website_backend platform smoke test, which was not run here.
   remain reference designs. Adaptive bottom navigation, rail and sidebar
   are also outstanding. The current signed-in landing page is Worksheets.
 - Tutor still needs math rendering, tablet reading width, attachments,
-  suggestions, graph, similar-question, flashcard and feedback actions.
+  server-generated suggestions, graph, similar-question, flashcard and feedback actions.
   The separate voice screen with caption card, board, orb and call controls
   remains open. The live run covered text only.
 - Remaining cross-screen work includes a light theme selector, light-mode
   visual checks, consistent rounded icons, motion and reduced-motion states,
   keyboard focus, large-font and TalkBack verification.
-- The [Android UI flow audit](ui-audit/android.md) files 35 defects
+- The [Android UI flow audit](ui-audit/android.md) files 37 defects
   against the Stitch reference screens, with severity, evidence and code
   references. `tools/test_ui_audit.py` checks its structure and references.
   A-29 (age checkbox label outside the toggle), A-28 (registration
@@ -351,5 +363,9 @@ the website_backend platform smoke test, which was not run here.
   fixed and covered by `ReviewThemeTest`, A-27 (unthemed answer grading) by
   `GradingThemeTest` and A-04 (light window on cold start) by
   `WindowThemeTest`. A-32 ("Signed in as" label colour) is fixed by the
-  Account restyle and covered by `AccountThemeTest`. The other 26 stay open, and the test checks that each
-  fixed entry names its test.
+  Account restyle and covered by `AccountThemeTest`. A-08 (Tutor failed
+  turns and raw error codes), A-07 (composer underline and label) and A-09
+  (blank empty conversation) are fixed and covered by `TutorStatesTest`.
+  Stop and the camera button were split out as A-36 and A-37, which are
+  blocked (see Gates and risks). The other
+  25 stay open, and the test checks that each fixed entry names its test.

@@ -43,7 +43,7 @@ class TutorTest {
         }
         ui.onNodeWithContentDescription("Record and send", substring = true).performClick()
         ui.onNodeWithText("Microphone permission is needed to record.").assertExists()
-        ui.onNodeWithText("Ask a question").performTextInput("Force")
+        ui.onNodeWithText("Ask anything").performTextInput("Force")
         ui.onNodeWithText("Send").assertIsEnabled()
     }
 
@@ -62,7 +62,7 @@ class TutorTest {
             }
         }
         ui.setContent { if (visible.value) Tutor(stream) }
-        ui.onNodeWithText("Ask a question").performTextInput("Force")
+        ui.onNodeWithText("Ask anything").performTextInput("Force")
         ui.onNodeWithText("Send").performClick()
         ui.waitUntil(5000) {
             ui.onAllNodesWithText("Force = ma", substring = true).fetchSemanticsNodes().isNotEmpty()

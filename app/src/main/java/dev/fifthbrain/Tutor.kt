@@ -135,6 +135,10 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     var disconnected by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var reference by remember { mutableStateOf("") }
+    // The last question sent, so a failed turn can be sent again.
+    var last by remember(connection) { mutableStateOf<Pair<Question, String>?>(null) }
+    var canRetry by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<Job?>(null) }
     val audio = remember { ByteArrayOutputStream() }
@@ -146,6 +150,8 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         val previous = transcript
         busy = true
         message = ""
+        reference = ""
+        canRetry = false
         transcript += "\nYou · $label\n"
         turns.add(TurnBoundary(label, previous.length, transcript.length))
         audio.reset()
@@ -154,8 +160,11 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         draft = ""
         val wasComplete = complete
         complete = false
+        val lastBefore = last
+        last = q to label
         if (questions.trySend(q).isFailure) {
             complete = wasComplete
+            last = lastBefore
             turns.removeAt(turns.lastIndex)
             transcript = previous
             busy = false
@@ -164,6 +173,17 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         } else {
             saved = false
         }
+    }
+    // Drops the last turn and its partial answer, so a resend does not repeat the question.
+    fun dropLastTurn() {
+        val turn = turns.removeLastOrNull() ?: return
+        transcript = transcript.substring(0, turn.start)
+        preview = ""
+    }
+    fun retryTurn() {
+        val (q, label) = last ?: return
+        dropLastTurn()
+        submit(q.again(), label)
     }
     LifecycleStartEffect(connection) {
         onStopOrDispose {
@@ -230,19 +250,30 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                         transcript += preview
                         preview = ""
                         busy = false
-                        message = "Tutor turn failed."
+                        message = failedTurn.message
+                        canRetry = last != null
                     }
                     is TutorError -> {
+                        val problem = reply.problem()
+                        val turn = last?.takeIf { busy }
                         busy = false
-                        message = "${reply.code} · ${reply.request_id}"
+                        message = problem.message
+                        reference = problem.reference
+                        canRetry = problem.retry && turn != null
+                        if (reply.code == "BAD_REQUEST" && turn != null) {
+                            dropLastTurn()
+                            (turn.first as? TextTurn)?.let { draft = it.text }
+                        }
                     }
                     else -> Unit
                 }
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            message = "Connection lost. Reconnect or sign in again."
+        } catch (e: Exception) {
+            message = connectionProblem(e, busy)
+            reference = ""
+            canRetry = false
         }
         disconnected = true
     }
@@ -251,6 +282,8 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     val colors = MaterialTheme.colorScheme
     val dark = colors.background == DarkColors.bg
     val border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null
+    val ready = !busy && !saving && media == null && !recording && !disconnected
+    fun ask(text: String) = submit(TextTurn(text, UUID.randomUUID().toString()), text)
     LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Column(
         Modifier.fillMaxSize().imePadding().padding(Spacing.s4),
@@ -261,6 +294,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
             Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(Spacing.s3),
         ) {
+            if (turns.isEmpty()) TutorStarters(dark, ready, ::ask)
             turns.forEachIndexed { index, turn ->
                 Surface(
                     Modifier.align(Alignment.End)
@@ -342,12 +376,14 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
             }
 
             if (busy) LinearProgressIndicator()
-            if (message.isNotBlank()) Text(message, color = colors.error, style = StudyType.bodySm)
+            if (message.isNotBlank())
+                TutorProblem(message, reference, if (canRetry && ready) ::retryTurn else null)
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.s2),
         ) {
+            if (complete && turns.isNotEmpty()) TutorFollowUps(ready, ::ask)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
@@ -360,21 +396,12 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                     border = border,
                     shadowElevation = if (dark) 1.dp else 3.dp,
                 ) {
-                    TextField(
+                    ComposerField(
                         draft,
                         { if (it.length <= 6000) draft = it },
-                        Modifier.fillMaxWidth(),
-                        readOnly = recording,
-                        label = { Text("Ask a question") },
-                        maxLines = 4,
-                        shape = Shape.sm,
-                        colors =
-                            TextFieldDefaults.colors(
-                                focusedContainerColor = colors.surfaceContainer,
-                                unfocusedContainerColor = colors.surfaceContainer,
-                                unfocusedIndicatorColor =
-                                    androidx.compose.ui.graphics.Color.Transparent,
-                            ),
+                        recording,
+                        if (dark) DarkColors.text3 else LightColors.text3,
+                        Modifier.fillMaxWidth().testTag("tutor-composer"),
                     )
                 }
                 when {

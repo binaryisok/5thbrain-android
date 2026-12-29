@@ -120,10 +120,10 @@ class JourneyTest {
         ui.setContent { Tutor(connection) }
         ui.onNodeWithText("Send").assertDoesNotExist()
         ui.onNodeWithContentDescription("Record and send", substring = true).assertIsEnabled()
-        ui.onNodeWithText("Ask a question").performTextInput("Force?")
+        ui.onNodeWithText("Ask anything").performTextInput("Force?")
         visible("Send").performClick()
         ui.onNodeWithText("Mass times acceleration", substring = true).assertIsDisplayed()
-        ui.onNodeWithText("Ask a question").performTextInput("Why?")
+        ui.onNodeWithText("Ask anything").performTextInput("Why?")
         visible("Send").assertIsEnabled()
     }
 }
