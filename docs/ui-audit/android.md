@@ -85,7 +85,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle | Fixed |
 | A-30 | S2 | Account (J8-02) | Confirm deletion is a primary button; deletion warning is plain text | Fixed |
 | A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal | Open |
-| A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour | Open |
+| A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour | Fixed |
 | A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Open |
 | A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader | Open |
 | A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture | Open |
@@ -459,7 +459,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Severity:** S2
 - **Reference:** J1-03 (the primary action follows the fields)
 - **Evidence:** code only; the release journey taps Register by semantics, so it does not see the position
-- **Code:** `AccountPanel.kt:285`, `AccountPanel.kt:340-383`
+- **Code:** `AccountPanel.kt:285`, with the registration controls at lines 340-383 of `c673747`. After the Account restyle they are `AccountPanel.kt:311-353`.
 - **Expected:** After "Create account", the age confirmation and Register
   button sit directly under the email and password fields.
 - **Status:** Fixed. The age confirmation, Register and Back to sign in now take the place of the sign-in actions, directly under the fields and above the privacy card. `app/src/test/java/dev/fifthbrain/AccountFormsTest.kt` checks their order against the Password field and the privacy card.
@@ -518,6 +518,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Expected:** `onSurfaceVariant`, like the "Server URL" label on the same
   card.
 - **Actual:** `secondary` (teal), so the two labels on one card differ.
+- **Status:** Fixed. The signed-in Account follows `12-account.png`: the "Signed in as" label is gone, the email sits on a profile card, and every row label ("Sign-in method", "Server URL") and section label (Sign-in, Data, Session) uses `onSurfaceVariant` in `labelMedium`. `app/src/test/java/dev/fifthbrain/AccountThemeTest.kt` checks the label colours and that the label no longer exists.
 
 ### A-33 · Blocked-account notice keeps the old layout
 

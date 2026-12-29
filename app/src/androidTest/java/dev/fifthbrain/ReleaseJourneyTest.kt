@@ -118,7 +118,7 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Account").assertIsDisplayed().performClick()
         ui.onNodeWithText(email).assertIsDisplayed()
         ui.onNodeWithText(BuildConfig.API_BASE_URL).assertIsDisplayed()
-        ui.onNodeWithText("Export data").assertIsEnabled()
+        ui.onNodeWithText("Export my data").assertIsEnabled()
         if (mode == "stack" && BuildConfig.DEBUG) screenshot("account")
         tap("Sign out")
         await("Sign in")

@@ -145,8 +145,8 @@ class StudyScreensTest {
         }
         ui.onNodeWithText(account.email).assertIsDisplayed()
         ui.onNodeWithText(origin).assertIsDisplayed()
-        val export = ui.onNodeWithText("Export data")
-        val logout = ui.onNodeWithText("Sign out")
+        val export = ui.onNode(hasText("Export my data") and hasClickAction())
+        val logout = ui.onNode(hasText("Sign out") and hasClickAction())
         export.assertIsEnabled()
         logout.performScrollTo().performClick()
         ui.waitUntil(5000) { signedOut.isCompleted }
@@ -209,9 +209,11 @@ class StudyScreensTest {
             StudyType.typography.titleMedium.fontSize,
             style(account.email).fontSize,
         )
-        Assert.assertEquals(DarkColors.secondary, style("Signed in as").color)
+        Assert.assertEquals(DarkColors.text2, style("Server URL").color)
         Assert.assertEquals(StudyType.typography.bodyLarge.fontSize, style(origin).fontSize)
-        ui.onNodeWithText("Export data").assertIsEnabled()
-        ui.onNodeWithText("Delete account").performScrollTo().assertIsEnabled()
+        ui.onNodeWithText("Export my data").assertIsEnabled()
+        ui.onNode(hasText("Delete account") and hasClickAction())
+            .performScrollTo()
+            .assertIsEnabled()
     }
 }

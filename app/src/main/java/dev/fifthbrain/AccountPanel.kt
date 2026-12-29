@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.Spacing
 import io.ktor.client.HttpClient
 import java.net.URI
@@ -128,10 +127,11 @@ internal fun AccountPanel(
     }
 
     Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(Spacing.s5),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+        Modifier.verticalScroll(rememberScrollState())
+            .padding(if (current != null) Spacing.s4 else Spacing.s5),
+        verticalArrangement = Arrangement.spacedBy(if (current != null) Spacing.s6 else Spacing.s3),
     ) {
-        Text("Study account", style = MaterialTheme.typography.headlineMedium)
+        if (current == null) Text("Study account", style = MaterialTheme.typography.headlineMedium)
         if (blocked != null) {
             Text(
                 "Account scheduled for deletion. Sign-in is blocked during the $GRACE_DAYS-day grace period."
@@ -177,122 +177,76 @@ internal fun AccountPanel(
                 shape = MaterialTheme.shapes.medium,
             )
         } else {
-            StudyCard {
-                Text(
-                    "Signed in as",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.secondary,
-                )
-                Text(current.email, style = MaterialTheme.typography.titleMedium)
-                HorizontalDivider()
-                Text(
-                    "Server URL",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(origin, style = MaterialTheme.typography.bodyLarge)
-            }
+            AccountIdentity(current.email, origin)
             if (!confirming) {
-                StudyCard {
-                    Text("Save your data", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Save a copy of your account data as a JSON file somewhere private.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        onClick = { export.launch("account.json") },
-                        enabled = !busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Text("Export data")
-                    }
-                }
-                StudyCard {
-                    Text(
-                        "Signing out or deleting your account removes all saved study data on this device, including local cards.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                        shape = MaterialTheme.shapes.medium,
-                        enabled = !busy,
-                        onClick = {
-                            request {
-                                withContext(NonCancellable) {
-                                    db.signOut()
-                                    change(null)
-                                    attempt({
-                                        message = "Signed out locally. Server logout failed."
-                                        failed = true
-                                    }) {
-                                        current.session.call { logout(it) }
-                                    }
+                AccountActions(
+                    enabled = !busy,
+                    export = { export.launch("account.json") },
+                    signOut = {
+                        request {
+                            withContext(NonCancellable) {
+                                db.signOut()
+                                change(null)
+                                attempt({
+                                    message = "Signed out locally. Server logout failed."
+                                    failed = true
+                                }) {
+                                    current.session.call { logout(it) }
                                 }
                             }
-                        },
-                    ) {
-                        Text("Sign out")
-                    }
-                    TextButton(
-                        enabled = !busy,
-                        onClick = { confirming = true },
-                        colors =
-                            ButtonDefaults.textButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                    ) {
-                        Text("Delete account")
-                    }
-                }
+                        }
+                    },
+                    delete = { confirming = true },
+                )
             } else {
                 // Irreversible action: warning, password and confirm share one error-outlined card.
-                StudyCard(border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)) {
-                    Text(
-                        "Delete account",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        "Deletion signs you out everywhere. You have $GRACE_DAYS days to restore your account before permanent deletion. If requested now, the estimated deadline is ${Instant.now().plus(GRACE_DAYS,ChronoUnit.DAYS).display()}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        "Enter your password to retrieve the exact deadline after deletion.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    passwordField()
-                    Button(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                        shape = MaterialTheme.shapes.medium,
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                        enabled = !busy && password.isNotEmpty(),
-                        onClick = {
-                            request {
-                                server = origin
-                                email = current.email
-                                privacy.delete(current, api, password) { change(null) }
-                            }
-                        },
-                    ) {
-                        Text("Confirm deletion")
-                    }
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                        shape = MaterialTheme.shapes.medium,
-                        enabled = !busy,
-                        onClick = {
-                            confirming = false
-                            password = ""
-                        },
-                    ) {
-                        Text("Cancel")
+                AccountCard(border = MaterialTheme.colorScheme.error) {
+                    AccountCardBody {
+                        Text(
+                            "Delete account",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            "Deletion signs you out everywhere. You have $GRACE_DAYS days to restore your account before permanent deletion. If requested now, the estimated deadline is ${Instant.now().plus(GRACE_DAYS,ChronoUnit.DAYS).display()}.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "Enter your password to retrieve the exact deadline after deletion.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        passwordField()
+                        Button(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                            shape = MaterialTheme.shapes.medium,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError,
+                                ),
+                            enabled = !busy && password.isNotEmpty(),
+                            onClick = {
+                                request {
+                                    server = origin
+                                    email = current.email
+                                    privacy.delete(current, api, password) { change(null) }
+                                }
+                            },
+                        ) {
+                            Text("Confirm deletion")
+                        }
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+                            shape = MaterialTheme.shapes.medium,
+                            enabled = !busy,
+                            onClick = {
+                                confirming = false
+                                password = ""
+                            },
+                        ) {
+                            Text("Cancel")
+                        }
                     }
                 }
             }
@@ -406,18 +360,20 @@ internal fun AccountPanel(
                 Text("Export data")
             }
         }
-        StudyCard {
-            Text("Privacy and retention", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        AccountCard {
+            AccountCardBody {
+                Text("Privacy and retention", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "We store your questions, uploaded scripts, voice audio and generated documents to run the service. You can delete them at any time.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "We delete derived files and data $RETENTION_DAYS days after creation. This includes scripts, scans, extracted text, voice transcripts, generated audio and PDFs, uploaded documents, their search data and chat attachments. Chat messages stay until you delete the conversation or account.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

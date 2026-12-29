@@ -15,6 +15,10 @@
   length counter counts characters instead of bytes, and retries are clear
   buttons.
 - Cold start no longer shows a white window before the dark app appears.
+- Account, when signed in, matches the reference design: a profile card,
+  labelled Sign-in, Data and Session sections with full-width rows, and
+  account deletion on a card outlined in red. The export action is now
+  called Export my data.
 
 ## 1.0.0 (2026-12-29)
 

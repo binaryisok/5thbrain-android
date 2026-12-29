@@ -146,7 +146,7 @@ class AccountFormsTest {
                 "student@example.org",
             )
         render(account)
-        ui.onNodeWithText("Delete account").performScrollTo().performClick()
+        ui.onNode(hasText("Delete account") and hasClickAction()).performScrollTo().performClick()
         val confirm = ui.onNodeWithText("Confirm deletion")
         confirm.assertIsNotEnabled()
         ui.onNodeWithText("Password").performTextInput(UUID.randomUUID().toString())
@@ -163,14 +163,14 @@ class AccountFormsTest {
             pixels.getPixel(button.left.toInt() + 12, button.center.y.toInt()),
         )
         // The warning, password and actions sit on one card outlined in the error colour.
-        // The card starts at the 20 dp page gutter, so its 1 dp border is the pixel column at x =
-        // 20.
+        // The signed-in page gutter is 16 dp, so the card's 1 dp border is the pixel column at x =
+        // 16, with the surface colour inside it.
         for (y in listOf(warning.center.y, button.center.y, bounds("Cancel").center.y)) {
-            assertEquals(DarkColors.error.toArgb(), pixels.getPixel(20, y.toInt()))
-            assertEquals(DarkColors.surface2.toArgb(), pixels.getPixel(28, y.toInt()))
+            assertEquals(DarkColors.error.toArgb(), pixels.getPixel(16, y.toInt()))
+            assertEquals(DarkColors.surface.toArgb(), pixels.getPixel(24, y.toInt()))
         }
         ui.onNodeWithText("Cancel").performClick()
         ui.onNodeWithText("Confirm deletion").assertDoesNotExist()
-        ui.onNodeWithText("Export data").assertIsEnabled()
+        ui.onNodeWithText("Export my data").assertIsEnabled()
     }
 }

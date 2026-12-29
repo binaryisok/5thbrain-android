@@ -104,7 +104,8 @@ Partial:
 
 - Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
   and saved sessions use the design tokens and have Robolectric checks in
-  the dark scheme only. Flashcard review follows the Stitch reference with a
+  the dark scheme only, except signed-in Account, which follows the Stitch
+  reference and also has a light-scheme check (AccountThemeTest). Flashcard review follows the Stitch reference with a
   Robolectric check. Answer grading uses the card layout with a Robolectric
   check. Several account notices keep earlier layouts. No emulator screenshot shows the restyled Worksheets, Account,
   Library, Learn, saved sessions or review screens.
@@ -224,9 +225,18 @@ The journey also verified saving, card review, reopening and sign-out.
   and the count is a whole number from 1 to 50. While a request runs, the
   form shows a progress bar and disables its fields. A failure shows the
   error message and re-enables the form.
-- Signed in, Account shows the email (title style) and server URL (body
-  large) under small labels on one card, Export data on a second card, and
-  Sign out with a red Delete account action on a third. Signed out, the
+- Signed in, Account follows the Stitch reference (`12-account.png`,
+  J8-02) on level 1 cards (surface, 1 dp border, md shape) inside a 16 dp
+  gutter with 24 dp between sections. An "Account" title (title large) sits
+  above a profile card with a 48 dp initial avatar, the email and "Signed in
+  until you close the app". Labelled Sign-in, Data and Session sections
+  follow: sign-in method and server URL rows split by a divider, an "Export
+  my data" row with a download icon, and a "Sign out" row that warns about
+  local data removal. Rows are full-width 48 dp targets and disable while a
+  request runs. Deletion starts from a card outlined in the error colour
+  with an error-outlined Delete account button. The API has no name, phone,
+  Google link or profile editing, so those reference rows and the Edit
+  action are not shown. The privacy card uses the same level 1 card. Signed out, the
   server URL, email and password fields are full width with the medium shape.
   Sign in stays disabled until the server is HTTPS (or the build default) and
   both credentials are present. Sign in, Restore, Register and Confirm
@@ -281,7 +291,10 @@ The journey also verified saving, card review, reopening and sign-out.
   list, status colours on history rows, the signed-in identity type scale,
   sign-out while busy, and signed-out server validation with an error-coloured
   failure. SessionLibraryTest covers the saved sessions empty state, rows and
-  transcript styles.
+  transcript styles. AccountThemeTest covers the signed-in Account section
+  order, headings, type and text colours, card fill, border, gutter and
+  divider pixels, the error-outlined danger card and button, 48 dp row
+  targets, the busy state and the light-scheme card colours.
 
 ### Remaining
 
@@ -291,8 +304,8 @@ The journey also verified saving, card review, reopening and sign-out.
   blocked-account notices with their Export data button. Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
   used anywhere.
-- Light mode has no visual checks. All Robolectric colour assertions use the
-  dark scheme.
+- Light mode has visual checks only for signed-in Account. All other
+  Robolectric colour assertions use the dark scheme.
 - No emulator run has captured the restyled Worksheets, Account, Library,
   Learn or saved sessions screens. The evidence PNGs show the earlier design
   pass.
@@ -317,5 +330,6 @@ The journey also verified saving, card review, reopening and sign-out.
   covered by `ReviewThemeTest`. A-23 (review entry without a due count) is
   fixed and covered by `ReviewThemeTest`, A-27 (unthemed answer grading) by
   `GradingThemeTest` and A-04 (light window on cold start) by
-  `WindowThemeTest`. The other 27 stay open, and the test checks that each
+  `WindowThemeTest`. A-32 ("Signed in as" label colour) is fixed by the
+  Account restyle and covered by `AccountThemeTest`. The other 26 stay open, and the test checks that each
   fixed entry names its test.
