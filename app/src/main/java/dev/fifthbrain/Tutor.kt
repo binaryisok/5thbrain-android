@@ -117,7 +117,11 @@ private suspend fun play(bytes: ByteArray) =
     }
 
 @Composable
-fun Tutor(connection: TutorConnection, initial: String = "") {
+fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSessions? = null) {
+    val localId = remember(connection) { UUID.randomUUID().toString() }
+    var complete by remember(connection) { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
     val questions = remember(connection) { Channel<Question>(1) }
     var draft by remember { mutableStateOf(initial) }
     var transcript by remember(connection) { mutableStateOf("") }
@@ -142,11 +146,16 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
         opus = false
         playback = null
         draft = ""
+        val wasComplete = complete
+        complete = false
         if (questions.trySend(q).isFailure) {
+            complete = wasComplete
             transcript = previous
             busy = false
             message = "Couldn’t queue the question. Try again."
             if (q is TextTurn) draft = q.text
+        } else {
+            saved = false
         }
     }
     LifecycleStartEffect(connection) {
@@ -204,6 +213,7 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
                         if (reply is VoiceChunk && reply.last) playback = audio.toByteArray()
                     }
                     is Done -> {
+                        complete = true
                         transcript += preview
                         preview = ""
                         busy = false
@@ -237,6 +247,28 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
     ) {
         Text("Tutor", style = MaterialTheme.typography.headlineMedium)
         Text(transcript + preview)
+        if (complete && sessions != null) {
+            Text("Saved text is available to anyone using this device until sign-out.")
+            OutlinedButton(
+                enabled = !saving && !saved,
+                onClick = {
+                    val row = SavedSession(localId, transcript, System.currentTimeMillis())
+                    saving = true
+                    scope.launch {
+                        try {
+                            attempt({ message = "Couldn’t save this session." }) {
+                                sessions.save(row)
+                                saved = true
+                            }
+                        } finally {
+                            saving = false
+                        }
+                    }
+                },
+            ) {
+                Text(if (saved) "Session saved" else "Save session")
+            }
+        }
         OutlinedTextField(
             draft,
             { if (it.length <= 6000) draft = it },
@@ -245,13 +277,13 @@ fun Tutor(connection: TutorConnection, initial: String = "") {
         if (disconnected) Button({ retry++ }) { Text("Reconnect") }
         else {
             Button(
-                enabled = !busy && media == null && draft.isNotBlank(),
+                enabled = !busy && !saving && media == null && draft.isNotBlank(),
                 onClick = { submit(TextTurn(draft, UUID.randomUUID().toString()), draft) },
             ) {
                 Text("Send")
             }
             OutlinedButton(
-                enabled = !busy && (recording || (media == null && draft.isEmpty())),
+                enabled = !busy && !saving && (recording || (media == null && draft.isEmpty())),
                 onClick = {
                     if (recording) recording = false
                     else permission.launch(Manifest.permission.RECORD_AUDIO)

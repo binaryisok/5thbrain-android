@@ -80,3 +80,5 @@ generation time. Emulator timing is too noisy for release budget decisions.
   No compose service is listening on this box. Live verification is pending.
 - API 35 emulator install and launch are checked in CI. The local SDK has
   no emulator or system image and the box has no KVM.
+- Room schema 6 adds explicitly saved tutor text alongside device-local cards.
+  Sign-out clears both. The same open database can accept new data afterward.

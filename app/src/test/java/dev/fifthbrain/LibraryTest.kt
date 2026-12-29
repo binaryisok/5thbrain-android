@@ -150,6 +150,27 @@ class LibraryTest {
     }
 
     @Test
+    fun signOutClearsDeviceDataAndLeavesLibraryWritable() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "sessions.db"
+        val chat = SavedSession("one", "first answer", 1)
+        StudyDatabase.builder(context, name).build().withDatabase {
+            it.sessions().save(chat)
+            it.cards().add(Card("prompt", "answer"))
+            it.signOut()
+            assertTrue(it.sessions().observe().first().isEmpty())
+            assertTrue(it.cards().observe().first().isEmpty())
+            it.sessions().save(chat.copy(id = "two"))
+            it.sessions().save(chat.copy(id = "two", transcript = "second answer", saved = 2))
+            it.cards().add(Card("new", "answer"))
+        }
+        StudyDatabase.builder(context, name).build().withDatabase {
+            assertEquals("second answer", it.sessions().observe().first().single().transcript)
+            assertEquals("new", it.cards().observe().first().single().prompt)
+        }
+    }
+
+    @Test
     fun persistsNewestFirst() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "library.db"

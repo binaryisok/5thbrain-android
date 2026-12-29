@@ -31,11 +31,14 @@ interface Cards {
 }
 
 @Database(
-    entities = [Card::class, Worksheet::class, Evaluation::class, Snapshot::class],
-    version = 5,
+    entities =
+        [Card::class, Worksheet::class, Evaluation::class, Snapshot::class, SavedSession::class],
+    version = 6,
 )
 abstract class StudyDatabase : RoomDatabase() {
     abstract fun worksheets(): Worksheets
+
+    abstract fun sessions(): SavedSessions
 
     abstract fun cards(): Cards
 
@@ -56,6 +59,7 @@ abstract class StudyDatabase : RoomDatabase() {
                         db.execSQL(CREATE_EVALUATIONS)
                     },
                     androidx.room.migration.Migration(4, 5) { db -> db.execSQL(CREATE_SNAPSHOTS) },
+                    androidx.room.migration.Migration(5, 6) { db -> db.execSQL(CREATE_SESSIONS) },
                 )
     }
 }

@@ -63,7 +63,7 @@ fun Study(db: StudyDatabase) {
         }
         val current = account
         when (page) {
-            Page.Library -> Library(db.cards(), current, ::explain)
+            Page.Library -> Library(db.cards(), current, ::explain, db.sessions())
             Page.Account ->
                 AccountPanel(http, db, current, privacy, busy, { busy = it }) {
                     account = it
@@ -80,6 +80,7 @@ fun Study(db: StudyDatabase) {
                     Tutor(
                         remember(current) { TutorSocket().connection(http, current.session) },
                         tutorDraft,
+                        db.sessions(),
                     )
             else ->
                 if (current == null) {

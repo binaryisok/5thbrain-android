@@ -13,7 +13,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 @Composable
-fun Library(dao: Cards, account: StudyAccount? = null, explain: (String) -> Unit = {}) {
+fun Library(
+    dao: Cards,
+    account: StudyAccount? = null,
+    explain: (String) -> Unit = {},
+    sessions: SavedSessions? = null,
+) {
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    if (sessions != null && browsing) {
+        SessionLibrary(sessions) { browsing = false }
+        return
+    }
     val history =
         if (account == null) emptyList()
         else
@@ -89,6 +99,8 @@ fun Library(dao: Cards, account: StudyAccount? = null, explain: (String) -> Unit
                 }
                 if (error) Text("Couldn’t save. Check storage and try again.")
             }
+            if (sessions != null)
+                item { TextButton({ browsing = true }) { Text("Saved sessions") } }
             if (history.isNotEmpty()) {
                 item {
                     Text("Worksheet topics", style = MaterialTheme.typography.titleMedium)
