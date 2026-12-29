@@ -78,7 +78,12 @@ class Session(private val api: Backend, login: LoginResponse) {
         }
 }
 
-class StudyAccount(val session: Session, val owner: String, val cache: Worksheets) {
+class StudyAccount(
+    val session: Session,
+    val owner: String,
+    val cache: Worksheets,
+    val email: String = "",
+) {
     private val mutex = Mutex()
 
     suspend fun submit(topic: String, count: Int) {

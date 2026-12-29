@@ -9,13 +9,39 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+class TestStudyApp : StudyApp() {
+    override val database by lazy {
+        androidx.room.Room.inMemoryDatabaseBuilder(this, StudyDatabase::class.java).build()
+    }
+}
+
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = TestStudyApp::class)
 class HomeTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
+    private fun awaitHome() {
+        ui.waitUntil(5000) { ui.onAllNodesWithText("JEE study").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun registrationNeedsAnExplicitCheck() {
+        awaitHome()
+        ui.onNodeWithText("Account").performScrollTo().performClick()
+        ui.onNodeWithText("Server URL").performTextInput("https://example.invalid")
+        ui.onNodeWithText("Email").performTextInput("a@example.invalid")
+        ui.onNodeWithText("Password").performTextInput(java.util.UUID.randomUUID().toString())
+        ui.onNodeWithText("Create account").performScrollTo().performClick()
+        ui.onNodeWithText("Register").assertIsNotEnabled()
+        ui.onNode(isToggleable()).performScrollTo().performClick()
+        ui.onNodeWithText("Register").assertIsEnabled()
+        ui.onNode(isToggleable()).performClick()
+        ui.onNodeWithText("Register").assertIsNotEnabled()
+    }
+
     @Test
     fun opensStudyHome() {
+        awaitHome()
         ui.onNodeWithText("JEE study").assertIsDisplayed()
         ui.onNodeWithText("Save card").assertIsNotEnabled()
         ui.onNodeWithText("Question").performTextInput("Force")

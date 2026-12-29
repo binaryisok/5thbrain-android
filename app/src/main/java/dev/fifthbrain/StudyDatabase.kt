@@ -40,7 +40,9 @@ abstract class StudyDatabase : RoomDatabase() {
     abstract fun cards(): Cards
 
     companion object {
-        fun open(context: Context, name: String = "study.db") =
+        fun open(context: Context) = encryptedDatabase(context)
+
+        internal fun builder(context: Context, name: String) =
             Room.databaseBuilder(context.applicationContext, StudyDatabase::class.java, name)
                 .addMigrations(
                     androidx.room.migration.Migration(1, 2) { db ->
@@ -55,6 +57,5 @@ abstract class StudyDatabase : RoomDatabase() {
                     },
                     androidx.room.migration.Migration(4, 5) { db -> db.execSQL(CREATE_SNAPSHOTS) },
                 )
-                .build()
     }
 }

@@ -30,24 +30,35 @@ a local scheduling policy. Uninstalling the app clears the deck.
 ## Email and password server
 
 Open Account and enter the trusted HTTPS origin of your website_backend
-deployment and existing credentials. The origin must have no path. Sessions
+deployment. To register, choose Create account, read the retention notice
+and confirm you are at least 18. The server records the time and Android
+surface. Sign in with your email and password. The origin must have no path. Sessions
 are memory-only and reset on activity recreation. Sign out to revoke the
-session. Library cards remain device-wide, including any you manually create
-from a worksheet topic.
+session. Signing out and requesting account deletion clear all Room tables,
+including device-wide flashcards. SQLCipher encrypts the database with a
+random passphrase wrapped by Android Keystore. On upgrade, the app exports
+the old database to an encrypted file and verifies it before replacement.
+
+Account shows the retention policy and deletion settings. Confirming deletion
+revokes sessions. The server returns 204, so the app uses the blocked login
+response to show the exact deadline in local time. If that lookup fails,
+enter the account credentials again to check the deadline or restore. The
+app remembers the origin, a digest of the email and the deletion status,
+without saving credentials. Export remains available until permanent deletion.
+The exported JSON is private data. Choose a secure save location.
 
 Assessment saves the topic, count and random idempotency key in Room before
 submission. Use Retry submission for unconfirmed requests, including after
 signing back in. Replays reuse the stored payload and key. While Assessment
 is open, it checks submitted nonterminal jobs every 30 seconds. Refresh status
 bypasses the age check. The last successful status survives network failures.
-History is partitioned by server and authenticated account ID and retained
-across sign-outs. Learn lists prior topics for repeat practice.
+History is partitioned by server and authenticated account ID until sign-out. Learn lists prior topics for repeat practice.
 
 ## Backend OpenAPI
 
-The pinned [OpenAPI](https://github.com/binaryisok/website_backend/blob/fcc8578a9c79d4dbf736023c4914aa7a232ddf04/openapi.json)
+The pinned [OpenAPI](https://github.com/binaryisok/website_backend/blob/59e09f6f32638570a9ae2a1106a4790a81b6b211/openapi.json)
 in network/openapi.json has SHA-256
-`1399b53fef6c0828e3455705264b05cd01bbce24658fa9ee16f613cd7bcf5f12`.
+`0ff3ef3e90f0ca4f50eb977dbcce80eed56caf9cf3fa64b18f4debba840fcc5e`.
 Replace it with a reviewed backend revision and run
 `python3 tools/generate.py` to regenerate app/generated/Backend.kt.
 The generator supports the JSON objects, bearer operations
@@ -74,28 +85,10 @@ routes. Learn uses topic history and tutor requests. Flashcards stay local.
 
 ## Contracts lane v2
 
-For servers implementing [the draft contract](https://github.com/binaryisok/website_backend/blob/c41e33e4cd901794110d3df50a5ec2246721d7e8/contracts/openapi.contract.yaml),
-select **Tutor v2 and study catalogue** in Account. Enter the trusted server
-origin without /v1 and a Supabase access token for that deployment. Tokens
-stay in memory. Sign-out clears the local session. Obtain a new token on
-expiry. The draft publishes no Supabase project configuration or token issuer
-endpoint. The default email/password deployment implements a separate API.
-The two modes share no login credentials.
-
-Learn opens lessons and sections. Library opens questions, decks and due cards.
-Reveal an answer before grading. Review retries on the same screen reuse the
-review ID and timestamp. Assessment opens assessment sections and questions.
-Catalogue responses are cached by origin, user, resource ID and cursor.
-Room displays cached data immediately, revalidates entries at least one minute
-old on opening a page, and retains them on network failure. Refresh forces a
-read. Successful reviews invalidate deck, card and due pages.
-
-Tutor discovers the WSS URL, negotiates jee-tutor.v2, authenticates first,
-and answers JSON heartbeats. Pending turns and the last processed 64-bit
-event ID survive connection changes while Tutor stays open. Voice uses
-chunked PCM input and PCM or Ogg Opus playback. The draft [protocol](network/protocol.md) is pinned with a JSON
-conversion of the matching YAML in network/contract.json. To update the pin,
-convert the reviewed YAML with Python and PyYAML, then regenerate.
+The draft catalogue and tutor bindings remain for contract testing only.
+Account uses the email and password server. The draft [protocol](network/protocol.md)
+is pinned with a JSON conversion of the matching YAML in network/contract.json.
+To update the pin, convert the reviewed YAML with Python and PyYAML, then regenerate.
 
 ```sh
 python3 -c 'import json,sys,yaml; json.dump(yaml.safe_load(sys.stdin),sys.stdout,default=str)' < openapi.contract.yaml > network/contract.json

@@ -22,15 +22,53 @@ class ApiError(
 )
 
 @Serializable
+enum class RegisterRequestClient_Surface { web, android }
+
+@Serializable
 class RegisterRequest(
+    val email: String,
+    val password: String,
+    val age_attested: Boolean,
+    val client_surface: RegisterRequestClient_Surface,
+) { init { require(age_attested) } }
+
+@Serializable
+class RegisterResponse(
+    val accepted: Boolean,
+)
+
+@Serializable
+class ExportResponse(
+    val account: JsonObject,
+    val sessions: JsonArray,
+    val jobs: JsonArray,
+    val conversations: JsonArray,
+    val turns: JsonArray,
+    val events: JsonArray,
+    val usage: JsonArray,
+)
+
+@Serializable
+class ExportPendingRequest(
     val email: String,
     val password: String,
 )
 
 @Serializable
-class RegisterResponse(
-    val access_token: String,
-    val refresh_token: String,
+class ExportPendingResponse(
+    val account: JsonObject,
+    val sessions: JsonArray,
+    val jobs: JsonArray,
+    val conversations: JsonArray,
+    val turns: JsonArray,
+    val events: JsonArray,
+    val usage: JsonArray,
+)
+
+@Serializable
+class RestoreRequest(
+    val email: String,
+    val password: String,
 )
 
 @Serializable
@@ -188,6 +226,14 @@ class HealthResponse(
     val status: HealthResponseStatus,
 )
 
+@Serializable
+enum class ReadyResponseStatus { ok }
+
+@Serializable
+class ReadyResponse(
+    val status: ReadyResponseStatus,
+)
+
 class Backend(private val http: HttpClient, private val origin: String) {
     suspend fun register(body: RegisterRequest): RegisterResponse {
         val response = http.post("$origin/v1/auth/register") {
@@ -196,6 +242,38 @@ class Backend(private val http: HttpClient, private val origin: String) {
         }
         if (response.status.value != 201) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
         return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun export(token: String): ExportResponse {
+        val response = http.get("$origin/v1/account/export") {
+            bearerAuth(token)
+        }
+        if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun exportPending(body: ExportPendingRequest): ExportPendingResponse {
+        val response = http.post("$origin/v1/account/export") {
+            contentType(ContentType.Application.Json)
+            setBody(Json.encodeToString(body))
+        }
+        if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun restore(body: RestoreRequest): Unit {
+        val response = http.post("$origin/v1/account/restore") {
+            contentType(ContentType.Application.Json)
+            setBody(Json.encodeToString(body))
+        }
+        if (response.status.value != 204) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+    }
+
+    suspend fun deleteAccount(token: String): Unit {
+        val response = http.delete("$origin/v1/account") {
+            bearerAuth(token)
+        }
+        if (response.status.value != 204) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
     }
 
     suspend fun login(body: LoginRequest): LoginResponse {
@@ -292,6 +370,13 @@ class Backend(private val http: HttpClient, private val origin: String) {
 
     suspend fun health(): HealthResponse {
         val response = http.get("$origin/v1/health") {
+        }
+        if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
+        return Json.decodeFromString(response.bodyAsText())
+    }
+
+    suspend fun ready(): ReadyResponse {
+        val response = http.get("$origin/v1/ready") {
         }
         if (response.status.value != 200) throw ApiFailure(response.status.value, Json.decodeFromString(response.bodyAsText()))
         return Json.decodeFromString(response.bodyAsText())

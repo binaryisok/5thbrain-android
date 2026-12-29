@@ -41,11 +41,11 @@ class LibraryTest {
             )
         http.use {
             val client = StudyClient(http, "https://example.invalid", UUID.randomUUID().toString())
-            StudyDatabase.open(context, "v2.db").withDatabase {
+            StudyDatabase.builder(context, "v2.db").build().withDatabase {
                 val remote = Remote(client, "one", it.worksheets())
                 remote.read("Due//", false, {}) { listDueCards() }
             }
-            StudyDatabase.open(context, "v2.db").withDatabase {
+            StudyDatabase.builder(context, "v2.db").build().withDatabase {
                 val cache = it.worksheets()
                 val remote = Remote(client, "one", cache)
                 var shown = 0
@@ -94,10 +94,10 @@ class LibraryTest {
                     Backend(http, "https://example.invalid"),
                     LoginResponse(UUID.randomUUID().toString(), UUID.randomUUID().toString()),
                 )
-            StudyDatabase.open(context, "grades.db").withDatabase {
+            StudyDatabase.builder(context, "grades.db").build().withDatabase {
                 StudyAccount(session, row.owner, it.worksheets()).grade(row)
             }
-            StudyDatabase.open(context, "grades.db").withDatabase {
+            StudyDatabase.builder(context, "grades.db").build().withDatabase {
                 val account = StudyAccount(session, row.owner, it.worksheets())
                 val history = account.cache.grades(row.owner)
                 account.grade(history.first().single())
@@ -111,8 +111,10 @@ class LibraryTest {
     fun worksheetCacheIsScopedDurableAndExpires() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val row = Worksheet("a", "key", "Force", 3, "id", "running", 100)
-        StudyDatabase.open(context, "cache.db").withDatabase { it.worksheets().save(row) }
-        StudyDatabase.open(context, "cache.db").withDatabase {
+        StudyDatabase.builder(context, "cache.db").build().withDatabase {
+            it.worksheets().save(row)
+        }
+        StudyDatabase.builder(context, "cache.db").build().withDatabase {
             val cache = it.worksheets()
             assertTrue(cache.observe("b").first().isEmpty())
             assertEquals(row, cache.find("a", "key"))
@@ -134,13 +136,13 @@ class LibraryTest {
             it.execSQL("INSERT INTO cards(prompt,answer) VALUES ('Force','ma')")
             it.version = 1
         }
-        StudyDatabase.open(context, name).withDatabase {
+        StudyDatabase.builder(context, name).build().withDatabase {
             val dao = it.cards()
             assertEquals(Card("Force", "ma", 1), dao.observe().first().nextDue(0))
             assertEquals(1, dao.grade(1, 0, 86400000, 1))
             assertEquals(0, dao.grade(1, 0, 600000, 0))
         }
-        StudyDatabase.open(context, name).withDatabase {
+        StudyDatabase.builder(context, name).build().withDatabase {
             val cards = it.cards().observe().first()
             assertNull(cards.nextDue(86399999))
             assertEquals(Card("Force", "ma", 1, 86400000, 1), cards.nextDue(86400000))
@@ -151,13 +153,13 @@ class LibraryTest {
     fun persistsNewestFirst() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "library.db"
-        StudyDatabase.open(context, name).withDatabase {
+        StudyDatabase.builder(context, name).build().withDatabase {
             val dao = it.cards()
             assertTrue(dao.observe().first().isEmpty())
             dao.add(Card("first", "1"))
             dao.add(Card("second", "2"))
         }
-        StudyDatabase.open(context, name).withDatabase {
+        StudyDatabase.builder(context, name).build().withDatabase {
             assertEquals(listOf("second", "first"), it.cards().observe().first().map(Card::prompt))
         }
     }
