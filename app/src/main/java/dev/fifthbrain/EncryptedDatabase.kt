@@ -75,6 +75,8 @@ internal fun encryptedDatabase(context: Context, name: String = "study.db"): Stu
 private fun migrate(file: File, key: ByteArray) {
     val temp = File(file.path + ".encrypted")
     android.database.sqlite.SQLiteDatabase.deleteDatabase(temp)
+    // ATTACH inherits the source connection’s no-create flag.
+    check(temp.createNewFile())
     SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
         db.rawQuery("PRAGMA journal_mode=DELETE", null).use {
             check(it.moveToFirst() && it.getString(0) == "delete")
