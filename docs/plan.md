@@ -168,14 +168,39 @@ The journey also verified saving, card review, reopening and sign-out.
   17 sp Inter and 29 sp line height, and a raised composer that switches
   between microphone and Send. Save, recording and playback use the existing
   flows. Robolectric checks the reading style on a streamed answer.
+- Worksheets, Account, Library and Learn place content on StudyCard
+  surfaces (surface2, large 14 dp shape, 16 dp padding) inside a 20 dp page
+  gutter on the background colour. Fields and primary buttons use the medium
+  10 dp shape, and full-width buttons are at least 48 dp tall. Headings,
+  titles, labels and body text come from the type scale. Errors use the error
+  colour. Worksheet status uses success for succeeded, error for failed and
+  secondary text otherwise. Empty lists show one muted line on a card.
+- The worksheet form disables Request worksheet until the topic is non-blank
+  and the count is a whole number from 1 to 50. While a request runs, the
+  form shows a progress bar and disables its fields. A failure shows the
+  error message and re-enables the form.
+- Signed in, Account shows the email and server URL on one card, export on a
+  second, and sign-out with a red Delete account action on a third. The
+  signed-out form uses full-width token fields and buttons.
+- Library puts flashcard entry on a New card form card and shows saved cards,
+  worksheet topics and the empty state as cards. Tapping a topic card fills
+  in the question. Learn has its own file. Its topic form sits on a card and
+  previous topics appear as tappable cards with their question count and
+  status, or as an empty-state card when there are none.
+- ScreenTokensTest renders these screens with Robolectric native graphics at
+  mdpi. It checks text sizes and line heights, text colours, button heights,
+  the 36 dp content inset, and card and gutter pixel colours. It also covers
+  the worksheet loading and failure states, the Library and Learn empty
+  states and list contents, and topic selection.
 
 ### Remaining
 
-- Library, saved sessions, flashcard creation and review, Learn and lesson
-  detail, Worksheets, assessments, question detail, answer grading, sign-in,
-  account and privacy still use their existing layouts. They inherit the theme
-  but need individual styling, including gutters, fields, button sizing,
-  subject chips, status colours, cards and empty or error states.
+- Saved sessions, flashcard review, lesson detail, question detail, answer
+  grading, the Worksheets and Answer grading switch, and privacy notices still
+  use their existing layouts. They inherit the theme but need card surfaces,
+  button sizing and empty or error states. Subject chips are not used yet.
+- No emulator run has captured the restyled Worksheets, Account, Library
+  or Learn screens. The evidence PNGs show the earlier design pass.
 - The Today dashboard, roadmap and mastery rings, PYQ search filters,
   timed question palette, annotated answer review and large SRS review card
   remain reference designs. Adaptive bottom navigation, rail and sidebar
