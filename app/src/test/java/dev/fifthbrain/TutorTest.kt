@@ -41,7 +41,7 @@ class TutorTest {
                 Tutor(stream)
             }
         }
-        ui.onNodeWithText("Record and send", substring = true).performClick()
+        ui.onNodeWithContentDescription("Record and send", substring = true).performClick()
         ui.onNodeWithText("Microphone permission is needed to record.").assertExists()
         ui.onNodeWithText("Ask a question").performTextInput("Force")
         ui.onNodeWithText("Send").assertIsEnabled()

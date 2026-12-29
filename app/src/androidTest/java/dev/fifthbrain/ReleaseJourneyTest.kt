@@ -59,14 +59,15 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Ask a question").performTextInput("What is two plus two?")
         tap("Send")
         await("Save session")
-        val exchange = ui.onNodeWithText("What is two plus two?", substring = true)
-        exchange.assert(
-            SemanticsMatcher("nonempty tutor response") { node ->
-                node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].any {
-                    it.text.substringAfter("What is two plus two?", "").isNotBlank()
+        ui.onNodeWithText("What is two plus two?").assertExists()
+        ui.onNodeWithTag("tutor-answer")
+            .assert(
+                SemanticsMatcher("nonempty tutor response") { node ->
+                    node.config[androidx.compose.ui.semantics.SemanticsProperties.Text].any {
+                        it.text.isNotBlank()
+                    }
                 }
-            }
-        )
+            )
         if (mode == "fixture") await("Four", true)
         if (mode == "stack" && BuildConfig.DEBUG) screenshot("tutor-reply")
         tap("Save session")

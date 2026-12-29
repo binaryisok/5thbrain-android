@@ -24,7 +24,11 @@ class StudyTabsTest {
 
     @Test
     fun everyLabelFitsAt320dp() {
-        ui.setContent { Box(Modifier.width(320.dp)) { StudyTabs(Page.Assessment, true) {} } }
+        ui.setContent {
+            dev.fifthbrain.theme.StudyTheme {
+                Box(Modifier.width(320.dp)) { StudyTabs(Page.Assessment, true) {} }
+            }
+        }
         for (page in Page.entries) {
             ui.onNodeWithText(page.name).assertHasClickAction()
             val label = ui.onNodeWithText(page.name, useUnmergedTree = true).assertIsDisplayed()

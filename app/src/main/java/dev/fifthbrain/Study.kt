@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.fifthbrain.theme.Spacing
 import io.ktor.client.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
@@ -236,24 +237,62 @@ private fun Assessment(
 
 @Composable
 internal fun StudyTabs(page: Page, enabled: Boolean, select: (Page) -> Unit) {
-    Row(Modifier.fillMaxWidth().selectableGroup()) {
-        Page.entries.forEach { destination ->
-            val weight =
-                when (destination) {
-                    Page.Assessment -> 1.8f
-                    Page.Account -> 1.3f
-                    Page.Library -> 1.2f
-                    else -> 1f
-                }
-            Tab(
-                selected = destination == page,
-                enabled = enabled,
-                onClick = { select(destination) },
-                modifier = Modifier.weight(weight).heightIn(min = 48.dp),
+
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.surfaceContainer, shadowElevation = 3.dp) {
+        BoxWithConstraints {
+            val scaledWidth =
+                maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val compact = scaledWidth < 380
+            val scroll = scaledWidth < 320
+            Row(
+                Modifier.fillMaxWidth()
+                    .selectableGroup()
+                    .then(
+                        if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+                    )
             ) {
-                Text(destination.name, style = MaterialTheme.typography.labelMedium)
-                if (destination == page) {
-                    HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
+                Page.entries.forEach { destination ->
+                    val weight =
+                        when (destination) {
+                            Page.Assessment -> 1.8f
+                            Page.Account -> 1.3f
+                            Page.Library -> 1.2f
+                            else -> 1f
+                        }
+                    val selected = destination == page
+                    Tab(
+                        selected = selected,
+                        enabled = enabled,
+                        onClick = { select(destination) },
+                        selectedContentColor = colors.primary,
+                        unselectedContentColor = colors.onSurfaceVariant,
+                        modifier =
+                            if (scroll) Modifier.widthIn(min = Spacing.s12)
+                            else Modifier.weight(weight),
+                    ) {
+                        Box(
+                            Modifier.heightIn(min = Spacing.s12)
+                                .then(
+                                    if (scroll) Modifier.padding(horizontal = Spacing.s3)
+                                    else Modifier.fillMaxWidth()
+                                ),
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) {
+                            Text(
+                                destination.name,
+                                style =
+                                    if (compact) MaterialTheme.typography.labelMedium
+                                    else MaterialTheme.typography.labelLarge,
+                            )
+                            if (selected)
+                                HorizontalDivider(
+                                    Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
+                                    thickness = Spacing.s0_5,
+                                    color = colors.primary,
+                                )
+                        }
+                    }
                 }
             }
         }

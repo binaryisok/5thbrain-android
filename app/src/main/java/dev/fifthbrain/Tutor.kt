@@ -9,9 +9,12 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import dev.fifthbrain.theme.*
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID
@@ -124,6 +127,8 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     var saved by remember { mutableStateOf(false) }
     val questions = remember(connection) { Channel<Question>(1) }
     var draft by remember { mutableStateOf(initial) }
+    // Keep turn boundaries separately so pasted text cannot impersonate a new turn.
+    val turns = remember(connection) { mutableStateListOf<TurnBoundary>() }
     var transcript by remember(connection) { mutableStateOf("") }
     var preview by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
@@ -142,6 +147,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         busy = true
         message = ""
         transcript += "\nYou · $label\n"
+        turns.add(TurnBoundary(label, previous.length, transcript.length))
         audio.reset()
         opus = false
         playback = null
@@ -150,6 +156,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         complete = false
         if (questions.trySend(q).isFailure) {
             complete = wasComplete
+            turns.removeAt(turns.lastIndex)
             transcript = previous
             busy = false
             message = "Couldn’t queue the question. Try again."
@@ -240,80 +247,177 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         disconnected = true
     }
     val scroll = rememberScrollState()
-    LaunchedEffect(transcript, preview) { scroll.scrollTo(scroll.maxValue) }
+
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background == DarkColors.bg
+    val border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null
+    LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Column(
-        Modifier.verticalScroll(scroll).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().imePadding().padding(Spacing.s4),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
         Text("Tutor", style = MaterialTheme.typography.headlineMedium)
-        Text(transcript + preview)
-        if (complete && sessions != null) {
-            Text("Saved text is available to anyone using this device until sign-out.")
-            OutlinedButton(
-                enabled = !saving && !saved,
-                onClick = {
-                    val row = SavedSession(localId, transcript, System.currentTimeMillis())
-                    saving = true
-                    scope.launch {
-                        try {
-                            attempt({ message = "Couldn’t save this session." }) {
-                                sessions.save(row)
-                                saved = true
-                            }
-                        } finally {
-                            saving = false
-                        }
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+        ) {
+            turns.forEachIndexed { index, turn ->
+                Surface(
+                    Modifier.align(Alignment.End)
+                        .fillMaxWidth(0.8f)
+                        .wrapContentWidth(Alignment.End),
+                    shape = Shape.lg,
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Text(turn.question, Modifier.padding(Spacing.s3))
+                }
+                val next = turns.getOrNull(index + 1)
+                val answer =
+                    transcript.substring(turn.answerStart, next?.start ?: transcript.length) +
+                        if (next == null) preview else ""
+                if (answer.isNotBlank()) {
+                    Surface(
+                        Modifier.fillMaxWidth(),
+                        shape = Shape.md,
+                        color = colors.surface,
+                        border = border,
+                        shadowElevation = if (dark) 0.dp else 1.dp,
+                    ) {
+                        Text(
+                            answer,
+                            Modifier.padding(Spacing.s4).testTag("tutor-answer"),
+                            style = StudyType.reading,
+                        )
                     }
-                },
-            ) {
-                Text(if (saved) "Session saved" else "Save session")
+                }
             }
-        }
-        OutlinedTextField(
-            draft,
-            { if (it.length <= 6000) draft = it },
-            label = { Text("Ask a question") },
-        )
-        if (disconnected) Button({ retry++ }) { Text("Reconnect") }
-        else {
-            Button(
-                enabled = !busy && !saving && media == null && draft.isNotBlank(),
-                onClick = { submit(TextTurn(draft, UUID.randomUUID().toString()), draft) },
-            ) {
-                Text("Send")
-            }
-            OutlinedButton(
-                enabled = !busy && !saving && (recording || (media == null && draft.isEmpty())),
-                onClick = {
-                    if (recording) recording = false
-                    else permission.launch(Manifest.permission.RECORD_AUDIO)
-                },
-            ) {
-                Text(if (recording) "Finish and send" else "Record and send (60 s max)")
-            }
-        }
-        playback?.let { bytes ->
-            OutlinedButton(
-                enabled = media == null,
-                onClick = {
-                    media =
+            if (complete && sessions != null) {
+                Text(
+                    "Saved text is available to anyone using this device until sign-out.",
+                    style = StudyType.bodySm,
+                    color = colors.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    shape = Shape.full,
+                    enabled = !saving && !saved,
+                    onClick = {
+                        val row = SavedSession(localId, transcript, System.currentTimeMillis())
+                        saving = true
                         scope.launch {
                             try {
-                                if (opus) playOpus(bytes) else play(bytes)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (_: Exception) {
-                                message = "Playback failed."
+                                attempt({ message = "Couldn’t save this session." }) {
+                                    sessions.save(row)
+                                    saved = true
+                                }
                             } finally {
-                                media = null
+                                saving = false
                             }
                         }
-                },
+                    },
+                ) {
+                    Text(if (saved) "Session saved" else "Save session")
+                }
+            }
+            playback?.let { bytes ->
+                OutlinedButton(
+                    enabled = media == null,
+                    onClick = {
+                        media =
+                            scope.launch {
+                                try {
+                                    if (opus) playOpus(bytes) else play(bytes)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    message = "Playback failed."
+                                } finally {
+                                    media = null
+                                }
+                            }
+                    },
+                ) {
+                    Text("Play reply")
+                }
+            }
+
+            if (busy) LinearProgressIndicator()
+            if (message.isNotBlank()) Text(message, color = colors.error, style = StudyType.bodySm)
+        }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s2),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s2),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Play reply")
+                Surface(
+                    Modifier.weight(1f),
+                    shape = Shape.xl,
+                    color = colors.surfaceContainer,
+                    border = border,
+                    shadowElevation = if (dark) 1.dp else 3.dp,
+                ) {
+                    TextField(
+                        draft,
+                        { if (it.length <= 6000) draft = it },
+                        Modifier.fillMaxWidth(),
+                        readOnly = recording,
+                        label = { Text("Ask a question") },
+                        maxLines = 4,
+                        shape = Shape.sm,
+                        colors =
+                            TextFieldDefaults.colors(
+                                focusedContainerColor = colors.surfaceContainer,
+                                unfocusedContainerColor = colors.surfaceContainer,
+                                unfocusedIndicatorColor =
+                                    androidx.compose.ui.graphics.Color.Transparent,
+                            ),
+                    )
+                }
+                when {
+                    disconnected -> TextButton({ retry++ }) { Text("Reconnect") }
+                    recording ->
+                        Button(
+                            { recording = false },
+                            shape = Shape.md,
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor = colors.secondary,
+                                    contentColor = colors.onSecondary,
+                                ),
+                        ) {
+                            Text("Finish and send")
+                        }
+                    draft.isEmpty() ->
+                        FilledIconButton(
+                            modifier = Modifier.size(Spacing.s12),
+                            enabled = !busy && !saving && media == null,
+                            onClick = { permission.launch(Manifest.permission.RECORD_AUDIO) },
+                        ) {
+                            Icon(
+                                androidx.compose.ui.res.painterResource(R.drawable.mic),
+                                "Record and send (60 s max)",
+                            )
+                        }
+                    else ->
+                        Button(
+                            enabled = !busy && !saving && media == null && draft.isNotBlank(),
+                            shape = Shape.md,
+                            modifier = Modifier.heightIn(min = Spacing.s12),
+                            contentPadding = PaddingValues(horizontal = Spacing.s4),
+                            onClick = {
+                                submit(TextTurn(draft, UUID.randomUUID().toString()), draft)
+                            },
+                        ) {
+                            Text("Send")
+                        }
+                }
             }
         }
-        if (busy) LinearProgressIndicator()
-        Text(message)
     }
 }
+
+private data class TurnBoundary(val question: String, val start: Int, val answerStart: Int)

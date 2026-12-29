@@ -115,7 +115,8 @@ class JourneyTest {
             awaitCancellation()
         }
         ui.setContent { Tutor(connection) }
-        visible("Send").assertIsNotEnabled()
+        ui.onNodeWithText("Send").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Record and send", substring = true).assertIsEnabled()
         ui.onNodeWithText("Ask a question").performTextInput("Force?")
         visible("Send").performClick()
         ui.onNodeWithText("Mass times acceleration", substring = true).assertIsDisplayed()
