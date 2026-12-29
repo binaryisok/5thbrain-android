@@ -72,9 +72,9 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) | Open |
 | A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice | Open |
 | A-21 | S3 | Library | Title uses the web page title size | Open |
-| A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Open |
+| A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Fixed |
 | A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Open |
-| A-24 | S3 | Review session | Save failure text is not in the error colour | Open |
+| A-24 | S3 | Review session | Save failure text is not in the error colour | Fixed |
 | A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Open |
 | A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Open |
 | A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Open |
@@ -378,6 +378,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   visible, and exit is a "Back to library" text button. The scheduler has
   two grades by design (M2), but the reference layout and intervals still
   apply to those two.
+- **Status:** Fixed. The session shows a close button, a teal progress bar with a tabular `reviewed / total` count and a "My flashcards" deck chip. The prompt and answer are labelled inside a `surface` card with a 1 dp border, radius `lg` and at least 60% of the viewport height, and tapping the card reveals the answer. Reveal, then Again (outlined, `srs.again`) and Good (filled, `srs.good`) with their intervals, are 56 dp buttons at the bottom of the screen. The scheduler keeps its two grades, and the top tab row stays visible (tracked by A-26). `app/src/test/java/dev/fifthbrain/ReviewThemeTest.kt` checks the type styles, card colours, border and height, button heights and positions, SRS colours, interval labels and the progress count through completion.
 
 ### A-23 · Review entry has no due count
 
@@ -398,6 +399,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Evidence:** code only
 - **Code:** `Review.kt:78`
 - **Expected:** Error colour and `bodyMedium`, like Library's save error.
+- **Status:** Fixed. The save failure uses `error` and `bodyMedium` above the grade buttons, which re-enable. `app/src/test/java/dev/fifthbrain/ReviewThemeTest.kt` forces a failing save and checks the colour, size and enabled Good button.
 - **Actual:** Default text colour and style.
 
 ### A-25 · Saved sessions entry and transcript

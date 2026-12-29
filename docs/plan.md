@@ -104,9 +104,10 @@ Partial:
 
 - Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
   and saved sessions use the design tokens and have Robolectric checks in
-  the dark scheme only. Flashcard review, answer grading and several
-  account notices keep earlier layouts. No emulator screenshot shows the
-  restyled Worksheets, Account, Library, Learn or saved sessions screens.
+  the dark scheme only. Flashcard review follows the Stitch reference with a
+  Robolectric check. Answer grading and several account notices keep earlier
+  layouts. No emulator screenshot shows the restyled Worksheets, Account,
+  Library, Learn, saved sessions or review screens.
   Light mode, large fonts and TalkBack have no checks. See
   [Visual design](#visual-design) for the full list.
 - Live stack runs covered text chat only, with a simulated model. The
@@ -247,6 +248,17 @@ The journey also verified saving, card review, reopening and sign-out.
   and an opened transcript reads in body large on a card.
 - Signed out, Learn and Worksheets show the sign-in prompt on a card with a
   full-width Sign in button.
+- Flashcard review follows the Stitch reference (`08-flashcard-review.png`).
+  A top row holds a close button, a teal progress bar and a tabular
+  "reviewed / total" count, with a "My flashcards" deck chip below. The card
+  uses surface with a 1 dp border and the lg shape, fills at least 60% of the
+  viewport and labels Prompt (reading style) and Answer (secondary label,
+  title large). Tapping the card or Reveal answer shows the answer. Reveal,
+  then Again (outlined, SRS again colour) and Good (filled, SRS good colour)
+  with their next intervals, are 56 dp buttons at the bottom. A save failure
+  uses the error colour. "All caught up" sits on a card with a full-width
+  Back to library button. The top tabs stay visible during review (A-26),
+  and the scheduler keeps its two grades. ReviewThemeTest checks this.
 - Robolectric tests: ScreenTokensTest renders these screens with native
   graphics at mdpi and checks text sizes and line heights, text colours,
   button heights, the 36 dp content inset, and card and gutter pixel
@@ -261,8 +273,7 @@ The journey also verified saving, card review, reopening and sign-out.
 ### Remaining
 
 - Not themed yet, using their earlier layouts with only the inherited
-  Material colours, type and shapes: flashcard review (Review.kt, raw 20 dp,
-  18 dp and 12 dp spacing, default buttons), answer grading (Grading.kt, raw
+  Material colours, type and shapes: answer grading (Grading.kt, raw
   dp padding and Material ElevatedCard rows), the Worksheets and Answer grading switch
   (plain text buttons), the Tutor "Sign in to chat" button and the
   blocked-account notices with their Export data button. Lesson detail
@@ -289,5 +300,7 @@ The journey also verified saving, card review, reopening and sign-out.
   references. `tools/test_ui_audit.py` checks its structure and references.
   A-29 (age checkbox label outside the toggle), A-28 (registration
   controls below the privacy card) and A-30 (deletion confirmation styled
-  as a normal action) are fixed and covered by `AccountFormsTest`. The
-  other 32 stay open, and the test checks that each fixed entry names its test.
+  as a normal action) are fixed and covered by `AccountFormsTest`. A-22
+  (review session layout) and A-24 (review save error colour) are fixed and
+  covered by `ReviewThemeTest`. The other 30 stay open, and the test checks
+  that each fixed entry names its test.
