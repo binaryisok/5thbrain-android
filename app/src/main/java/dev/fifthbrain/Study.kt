@@ -3,6 +3,7 @@ package dev.fifthbrain
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -48,18 +49,9 @@ fun Study(db: StudyDatabase) {
     }
     var topic by remember { mutableStateOf("") }
     Column(Modifier.safeDrawingPadding()) {
-        ScrollableTabRow(page.ordinal, edgePadding = 0.dp) {
-            Page.entries.forEach {
-                Tab(
-                    selected = it == page,
-                    enabled = !busy,
-                    onClick = {
-                        tutorDraft = ""
-                        page = it
-                    },
-                    text = { Text(it.name) },
-                )
-            }
+        StudyTabs(page, !busy) {
+            tutorDraft = ""
+            page = it
         }
         val current = account
         when (page) {
@@ -236,6 +228,32 @@ private fun Assessment(
                     ) {
                         Text(if (row.jobId == null) "Retry submission" else "Refresh status")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StudyTabs(page: Page, enabled: Boolean, select: (Page) -> Unit) {
+    Row(Modifier.fillMaxWidth().selectableGroup()) {
+        Page.entries.forEach { destination ->
+            val weight =
+                when (destination) {
+                    Page.Assessment -> 1.8f
+                    Page.Account -> 1.3f
+                    Page.Library -> 1.2f
+                    else -> 1f
+                }
+            Tab(
+                selected = destination == page,
+                enabled = enabled,
+                onClick = { select(destination) },
+                modifier = Modifier.weight(weight).heightIn(min = 48.dp),
+            ) {
+                Text(destination.name, style = MaterialTheme.typography.labelMedium)
+                if (destination == page) {
+                    HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
