@@ -21,16 +21,19 @@ class ReleaseJourneyTest {
         }
     }
 
-    private fun awaitEnabled(label: String) {
-        ui.waitUntil(60000) {
-            ui.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
-
     private fun awaitField(label: String, value: String = "") {
         val field = hasText(label) and hasSetTextAction() and isEnabled()
         val matcher = if (value.isEmpty()) field else field and hasText(value, substring = true)
-        ui.waitUntil(60000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            ui.waitUntil(60000) { ui.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        } catch (timeout: ComposeTimeoutException) {
+            // Report the screen as it was so a failure names the real state.
+            val tree = runCatching { ui.onRoot().printToString() }.getOrDefault("unavailable")
+            throw AssertionError(
+                "No enabled \"$label\" field containing \"$value\"\n$tree",
+                timeout,
+            )
+        }
     }
 
     private fun tap(label: String) {
@@ -68,7 +71,8 @@ class ReleaseJourneyTest {
         ui.onNode(isToggleable()).performScrollTo().performClick()
         tap("Register")
         await("Registration submitted. Sign in to continue.")
-        awaitEnabled("Password")
+        awaitField("Password")
+        ui.onNodeWithText("Sign in").assertExists()
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Sign in")
         await("Answer grading")
