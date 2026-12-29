@@ -4,7 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.Spacing
 
 /** A static card. Pass [border] to outline it, for example in the error colour. */
@@ -57,4 +62,85 @@ private fun StudyCardBody(content: @Composable ColumnScope.() -> Unit) {
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
         content = content,
     )
+}
+
+/**
+ * A level 1 card from the Stitch references: surface, a 1 dp border and the md shape, with the 16
+ * dp card padding.
+ */
+@Composable
+internal fun LevelCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        StudyCardBody(content)
+    }
+}
+
+/** A tappable level 1 card. */
+@Composable
+internal fun LevelCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    border: Color = MaterialTheme.colorScheme.outlineVariant,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        onClick,
+        modifier.fillMaxWidth(),
+        enabled = enabled,
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, border),
+    ) {
+        StudyCardBody(content)
+    }
+}
+
+/** A page title with an optional muted line under it, marked as a heading. */
+@Composable
+internal fun PageTitle(title: String, detail: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            detail,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * A section heading in title medium with an optional muted count at the end, like "Recent
+ * bookmarks" in the Library reference. The 12 dp top padding plus the list gap gives 24 dp between
+ * sections.
+ */
+@Composable
+internal fun SectionHeader(title: String, trailing: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = Spacing.s3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            title,
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (trailing != null)
+            Text(
+                trailing,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+    }
 }

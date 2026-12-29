@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Library and Learn match the reference designs. Library is titled
+  "Library" and uses outlined cards: worksheet topics show as a two-column
+  grid, saved chats open from a full row, and each saved card says when it
+  is due. Learn is titled "Learn", shows previous topics as a path with
+  status-coloured steps, and keeps "Practice with a worksheet" in a bar at
+  the bottom of the screen.
 - Tutor: a failed answer has a Try again button that sends the question
   again. Errors read as plain sentences (for example the usage limit or
   being offline) instead of raw codes. A new chat suggests a starter

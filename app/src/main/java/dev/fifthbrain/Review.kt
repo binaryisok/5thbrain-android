@@ -90,7 +90,7 @@ internal fun rememberNow(clock: () -> Long): Long {
 internal fun ReviewEntry(cards: List<Card>, clock: () -> Long, start: () -> Unit) {
     val now = rememberNow(clock)
     val due = cards.count { it.dueAt <= now }
-    StudyCard {
+    LevelCard {
         if (due > 0) {
             Text(dueSummary(due), style = MaterialTheme.typography.titleMedium)
             Button(

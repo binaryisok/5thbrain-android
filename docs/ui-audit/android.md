@@ -78,7 +78,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Open |
 | A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) | Open |
 | A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice | Open |
-| A-21 | S3 | Library | Title uses the web page title size | Open |
+| A-21 | S3 | Library | Title uses the web page title size | Fixed |
 | A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Fixed |
 | A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Fixed |
 | A-24 | S3 | Review session | Save failure text is not in the error colour | Fixed |
@@ -369,6 +369,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   other screen.
 - **Actual:** "JEE study" in `headlineLarge` (32 sp) with "My flashcards"
   underneath. The title does not name the tab.
+- **Status:** Fixed. Library and Learn are titled after their tabs, as heading nodes in `titleLarge`, the same style as the restyled Account title and close to the reference's 20 px `headline-sm`. A muted line under each title says what the screen holds. The Library and Learn restyle also moves both screens to level 1 cards in a 16 dp gutter with 12 dp between cards (A-16 and A-17 stay open for the other screens). `app/src/test/java/dev/fifthbrain/LibraryLearnThemeTest.kt` checks the heading, its size and colour, and that "JEE study" and "Study topics" are gone.
 
 ## Flashcards and Library
 

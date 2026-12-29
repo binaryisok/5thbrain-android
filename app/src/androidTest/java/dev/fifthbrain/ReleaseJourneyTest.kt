@@ -55,7 +55,7 @@ class ReleaseJourneyTest {
         assumeTrue(mode == "fixture" || mode == "stack")
         val email = "android-${UUID.randomUUID()}@example.org"
         val password = "Aa9!" + UUID.randomUUID()
-        await("JEE study")
+        await("New card")
         ui.onNodeWithText("Account").assertIsDisplayed().performClick()
         awaitField("Server URL", BuildConfig.API_BASE_URL)
         ui.onNode(hasText("Server URL") and hasSetTextAction())
@@ -126,8 +126,16 @@ class ReleaseJourneyTest {
             ui.onAllNodes(hasText("Library") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText("Library").assertIsDisplayed().performClick()
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Saved sessions"))
-        await("Add your first card to study offline.")
+        // The empty state sits below the Saved cards heading, so scroll to it once the
+        // cleared deck has loaded, then back up to the Saved sessions row.
+        val list = ui.onNode(hasScrollToIndexAction())
+        ui.waitUntil(10000) {
+            runCatching {
+                    list.performScrollToNode(hasText("Add your first card to study offline."))
+                }
+                .isSuccess
+        }
+        list.performScrollToNode(hasText("Saved sessions"))
         tap("Saved sessions")
         await("Save a completed tutor chat to read it offline.")
     }

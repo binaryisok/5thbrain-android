@@ -111,7 +111,9 @@ Partial:
 - Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
   and saved sessions use the design tokens and have Robolectric checks in
   the dark scheme only, except signed-in Account, which follows the Stitch
-  reference and also has a light-scheme check (AccountThemeTest). Flashcard review follows the Stitch reference with a
+  reference and also has a light-scheme check (AccountThemeTest). Library and
+  Learn follow the Stitch references with a Robolectric check
+  (LibraryLearnThemeTest). Flashcard review follows the Stitch reference with a
   Robolectric check. Answer grading uses the card layout with a Robolectric
   check. Several account notices keep earlier layouts. No emulator screenshot shows the restyled Worksheets, Account,
   Library, Learn, saved sessions or review screens.
@@ -246,7 +248,7 @@ the website_backend platform smoke test, which was not run here.
   offers Try again, which replaces the turn and resends the question. Socket
   error codes and offline connections read as plain text with a muted
   request reference. TutorStatesTest checks these states.
-- Worksheets, Account, Library and Learn place content on StudyCard
+- Worksheets and the signed-out Account place content on StudyCard
   surfaces (surface2, large 14 dp shape, 16 dp padding) inside a 20 dp page
   gutter on the background colour. Fields and primary buttons use the medium
   10 dp shape, and full-width buttons are at least 48 dp tall. Headings,
@@ -280,11 +282,34 @@ the website_backend platform smoke test, which was not run here.
   all above the privacy card. Deletion confirmation puts the warning,
   password, an error-filled Confirm deletion and an outlined Cancel on one
   card outlined in the error colour.
-- Library puts flashcard entry on a New card form card and shows saved cards,
-  worksheet topics and the empty state as cards. Tapping a topic card fills
-  in the question. Learn has its own file. Its topic form sits on a card and
-  previous topics appear as tappable cards with their question count and
-  status, or as an empty-state card when there are none.
+- Library follows the Stitch collections and review home references
+  (`09-library-collections.png`, J4-07; `13-flashcards-review-home.png`,
+  J7-01) on level 1 cards (surface, 1 dp border, md shape) inside a 16 dp
+  gutter with 12 dp between cards. A "Library" title (title large, heading)
+  and a muted line sit above the review entry card and the New card form. A
+  full-width "Saved sessions" row with a chevron opens saved chats. Worksheet
+  topics are two-column collection cards of equal height with the topic,
+  question count and status colour, under a "Worksheet topics" heading with
+  a topic count. Tapping one fills in the question. "Saved cards" is a
+  heading with a card count, and each card is a bookmark-style row with a
+  muted "Due now" or "Due in 3d" label, the prompt in body large, the answer
+  in muted body and, signed in, a 48 dp Ask tutor button. The reference's
+  search, New collection action, section tabs, subject chips and bookmark
+  icons have no counterpart in the app (personal flashcards only), so they
+  are not shown.
+- Learn follows the Stitch roadmap and lesson reader references
+  (`04-lesson-roadmap.png`, J3-01; `10-learn-lesson-reader.png`, J3-04). A
+  "Learn" title (title large, heading) replaces "Study topics". The "Ask for
+  a lesson" form sits on a level 1 card. Previous topics form a roadmap path:
+  each topic has a 32 dp node whose ring and centre dot take the status
+  colour, a connector line to the next node, and a card with the topic, the
+  status and an outlined "N questions" chip. Tapping a topic fills in the
+  form. "Practice with a worksheet" sits in a bottom action bar under a
+  border-coloured divider, like the reader's Previous and Next bar. There
+  are no chapters, lessons, mastery states or subject switch yet, so the
+  path lists worksheet topics (A-34 stays open). The restyle is client-only
+  and changes no request, so it cannot affect the website_backend platform
+  smoke test, which was not run here.
 - Saved sessions, opened from Library, list each chat as a tappable card with
   a muted date label and a two-line preview. The empty state is a muted card
   and an opened transcript reads in body large on a card.
@@ -317,8 +342,13 @@ the website_backend platform smoke test, which was not run here.
 - Robolectric tests: ScreenTokensTest renders these screens with native
   graphics at mdpi and checks text sizes and line heights, text colours,
   button heights, the 36 dp content inset, and card and gutter pixel
-  colours, plus the worksheet loading and failure states, Library and Learn
-  empty states and list contents, and topic selection. StudyScreensTest
+  colours, plus the worksheet loading and failure states.
+  LibraryLearnThemeTest covers the Library and Learn titles and headings,
+  section order, level 1 card border and surface pixels in the 16 dp gutter,
+  the saved sessions row target, the two-column topic grid with equal
+  heights and status colours, topic selection, saved card due labels and
+  Ask tutor targets, the roadmap node colours and connector, and the pinned
+  practice bar with its divider. StudyScreensTest
   covers worksheet validation, the inline count error, the empty request
   list, status colours on history rows, the signed-in identity type scale,
   sign-out while busy, and signed-out server validation with an error-coloured
@@ -338,6 +368,10 @@ the website_backend platform smoke test, which was not run here.
   used anywhere.
 - Light mode has visual checks only for signed-in Account. All other
   Robolectric colour assertions use the dark scheme.
+- Library and Learn use level 1 cards and a 16 dp gutter; Worksheets,
+  signed-out Account and saved sessions still use StudyCard (surface2, lg
+  shape, no border) in a 20 dp gutter (A-16, A-17). Light mode is not
+  checked on Library or Learn.
 - No emulator run has captured the restyled Worksheets, Account, Library,
   Learn or saved sessions screens. The evidence PNGs show the earlier design
   pass.
@@ -362,10 +396,11 @@ the website_backend platform smoke test, which was not run here.
   covered by `ReviewThemeTest`. A-23 (review entry without a due count) is
   fixed and covered by `ReviewThemeTest`, A-27 (unthemed answer grading) by
   `GradingThemeTest` and A-04 (light window on cold start) by
-  `WindowThemeTest`. A-32 ("Signed in as" label colour) is fixed by the
+  `WindowThemeTest`. A-21 (Library title) is fixed by the Library and Learn
+  restyle and covered by `LibraryLearnThemeTest`. A-32 ("Signed in as" label colour) is fixed by the
   Account restyle and covered by `AccountThemeTest`. A-08 (Tutor failed
   turns and raw error codes), A-07 (composer underline and label) and A-09
   (blank empty conversation) are fixed and covered by `TutorStatesTest`.
   Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  25 stay open, and the test checks that each fixed entry names its test.
+  24 stay open, and the test checks that each fixed entry names its test.

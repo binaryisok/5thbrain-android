@@ -21,7 +21,7 @@ class HomeTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     private fun awaitHome() {
-        ui.waitUntil(5000) { ui.onAllNodesWithText("JEE study").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) { ui.onAllNodesWithText("New card").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -45,7 +45,7 @@ class HomeTest {
     @Test
     fun opensStudyHome() {
         awaitHome()
-        ui.onNodeWithText("JEE study").assertIsDisplayed()
+        ui.onNode(isHeading() and hasText("Library")).assertIsDisplayed()
         ui.onNodeWithText("Save card").assertIsNotEnabled()
         ui.onNodeWithText("Question").performTextInput("Force")
         ui.onNodeWithText("Answer").performTextInput("ma")
@@ -64,6 +64,6 @@ class HomeTest {
             ui.onAllNodesWithText("All caught up").fetchSemanticsNodes().isNotEmpty()
         }
         ui.onNodeWithText("Back to library").performClick()
-        ui.onNodeWithText("JEE study").assertIsDisplayed()
+        ui.onNode(isHeading() and hasText("Library")).assertIsDisplayed()
     }
 }
