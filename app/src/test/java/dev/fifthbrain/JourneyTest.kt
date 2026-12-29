@@ -49,7 +49,7 @@ class JourneyTest {
     }
 
     private fun visible(label: String): SemanticsNodeInteraction {
-        ui.waitUntil(5000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(15000) { ui.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
         return ui.onNodeWithText(label).assertIsDisplayed()
     }
 

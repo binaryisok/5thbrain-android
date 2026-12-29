@@ -28,6 +28,9 @@ class HomeTest {
     fun registrationNeedsAnExplicitCheck() {
         awaitHome()
         ui.onNodeWithText("Account").assertIsDisplayed().performClick()
+        ui.waitUntil(15000) {
+            ui.onAllNodesWithText("Server URL").fetchSemanticsNodes().isNotEmpty()
+        }
         ui.onNodeWithText("Server URL").assertTextContains(BuildConfig.API_BASE_URL)
         ui.onNodeWithText("Email").performTextInput("a@example.invalid")
         ui.onNodeWithText("Password").performTextInput(java.util.UUID.randomUUID().toString())

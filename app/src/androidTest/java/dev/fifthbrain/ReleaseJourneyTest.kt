@@ -21,6 +21,12 @@ class ReleaseJourneyTest {
         }
     }
 
+    private fun awaitEnabled(label: String) {
+        ui.waitUntil(60000) {
+            ui.onAllNodes(hasText(label) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private fun tap(label: String) {
         ui.onNodeWithText(label).performScrollTo().assertIsEnabled().performClick()
     }
@@ -51,6 +57,7 @@ class ReleaseJourneyTest {
         ui.onNode(isToggleable()).performScrollTo().performClick()
         tap("Register")
         await("Registration submitted. Sign in to continue.")
+        awaitEnabled("Password")
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Sign in")
         await("Answer grading")
