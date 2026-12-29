@@ -154,4 +154,25 @@ class ScreenTokensTest {
         assertEquals(DarkColors.error, style(failure).color)
         submit.assertIsEnabled()
     }
+
+    @Test
+    fun accountShowsIdentityServerAndActionsOnTokenSurfaces() {
+        val privacy = Privacy(ApplicationProvider.getApplicationContext(), db)
+        render { AccountPanel(http, db, account, privacy, false, {}) {} }
+        assertType("Study account", 26.sp, 34.sp)
+        assertType("Signed in as", 14.sp, 20.sp)
+        assertEquals(DarkColors.secondary, style("Signed in as").color)
+        assertType(account.email, 18.sp, 26.sp)
+        assertType("Server URL", 14.sp, 20.sp)
+        assertEquals(DarkColors.text2, style("Server URL").color)
+        assertType(origin, 16.sp, 26.sp)
+        assertType("Save your data", 18.sp, 26.sp)
+        for (action in listOf("Export data", "Sign out")) {
+            val bounds = ui.onNodeWithText(action).assertIsEnabled().fetchSemanticsNode()
+            assertTrue(action, bounds.boundsInRoot.height >= 48f)
+        }
+        assertOnCard("Export data")
+        assertOnCard("Sign out")
+        assertEquals(DarkColors.error, style("Delete account").color)
+    }
 }
