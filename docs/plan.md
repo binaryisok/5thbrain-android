@@ -127,9 +127,11 @@ Partial:
   Learn follow the Stitch references with a Robolectric check
   (LibraryLearnThemeTest). Flashcard review follows the Stitch reference with a
   Robolectric check. Answer grading uses the card layout with a Robolectric
-  check. Several account notices keep earlier layouts. No emulator screenshot shows the restyled Worksheets, Account,
-  Library, Learn, saved sessions or review screens.
-  Light mode, large fonts and TalkBack have no checks. See
+  check. Several account notices keep earlier layouts. Emulator
+  screenshots of every screen in both schemes are in
+  [docs/screenshots](screenshots/README.md) (see
+  [Device screenshots](#device-screenshots)). Light mode has no token
+  checks on device, and large fonts and TalkBack have no checks. See
   [Visual design](#visual-design) for the full list.
 - Live stack runs covered text chat only, with a simulated model. The
   published 1.0.0 APK was not retested against the live stack.
@@ -215,6 +217,45 @@ shows the Worksheets form with the dark theme and Assessment selected.
 bordered answer card, save action and mic composer above the open keyboard.
 The debug build used the pinned live stack with a simulated upstream model.
 The journey also verified saving, card review, reopening and sign-out.
+
+## Device screenshots
+
+`ReleaseJourneyTest` walks every screen on the API 35 Pixel 6 emulator.
+Signed out it opens each bottom bar destination (Today, Learn, Practice,
+Review), taps the mic FAB, which opens the Tutor sign-in card, and opens
+Account sign-in and registration. Signed in it covers Today right after
+sign-in and with a card due, Learn, Practice on Worksheets and Answer
+grading, the Tutor starters and a live reply, the Library, review prompt,
+answer and completion (started from Today's Start review), saved sessions
+and a reopened chat, Account and the deletion confirmation, which it
+cancels, then the empty saved sessions after sign-out. It checks that the
+five bar items show, the FAB shows on Today signed out and signed in, and
+it is absent on the Tutor.
+On a debug build against the live stack it captures each screen, flips
+`Appearance.dark` to light in place and captures again. The light scheme
+is still not a user setting: `Appearance` is the activity's scheme holder,
+dark by default, and only the journey changes it. `AppearanceTest`
+(Robolectric) checks that the flip repaints the page background and the
+system bar icons and keeps typed text on the open screen.
+`tools/release-journey.sh` pulls the 46 PNGs into `docs/screenshots/` and
+`tools/screenshots.py` writes the README naming each screen, theme and
+the commit built. `tools/test_screenshots.py` checks that its screen list
+matches the journey's captures in order and that the committed folder and
+README are complete and current. The Live Android journey workflow now
+also runs on pushes that change app, tools, network or build files,
+because dispatching it needs admin rights the overnight token lacks;
+docs-only pushes do not trigger it.
+
+The committed set comes from [live journey run
+52689986470](https://github.com/binaryisok/5thbrain-android/actions/runs/52689986470)
+at `bdcd942` on main, with the simulated upstream model. The same code ran
+green on a branch first ([run 52689217181](https://github.com/binaryisok/5thbrain-android/actions/runs/52689217181)).
+Local runs on this box covered the JVM side only: 210 unit, Compose and
+Robolectric tests, lint and the debug, androidTest and benchmark builds
+passed with an offline Gradle cache, because Maven Central rate-limited
+the box. The change is client-side and test tooling only and sends no new
+request, so it cannot affect the website_backend platform smoke test,
+which was not run here.
 
 ## Offline groundwork (M4)
 
@@ -459,9 +500,9 @@ affect the website_backend platform smoke test, which was not run here.
   expanded widths still use 16 dp. Loading states are skeleton cards
   (A-18), and a reopened saved session reads as bubbles and answer cards
   (A-25). Light mode is not checked on Library or Learn.
-- No emulator run has captured the restyled Worksheets, Account, Library,
-  Learn or saved sessions screens. The evidence PNGs show the earlier design
-  pass.
+- The device journey now captures every screen in both schemes (see
+  [Device screenshots](#device-screenshots)). The docs/evidence PNGs show
+  the earlier design pass and are kept as history.
 - Today (J0-02, A-02) is the launch and post-sign-in screen: greeting and
   date, the flashcard due card with Start review, the latest worksheet
   request and a plan built from local state. Streak, days to the exam and
