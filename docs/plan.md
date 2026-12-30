@@ -113,6 +113,10 @@ Verified, on CI emulators (API 35, Pixel 6 profile) or the JVM:
   Password field after registration. The cause is not known. The journey now
   prints the semantics tree when a field wait times out, so a repeat will
   show the screen state. Later runs at `fa1a50d` and `f4f590a` passed this step.
+  It recurred once in run 52679844956 at `0217035`: the printed tree shows
+  "Registration submitted. Sign in to continue." with the progress bar
+  still shown and every field disabled, so the shared busy flag stayed set
+  after the register request returned. The cause is still not known.
 
 Partial:
 
