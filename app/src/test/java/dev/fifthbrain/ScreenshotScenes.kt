@@ -131,15 +131,20 @@ internal class ShotScene(val ui: ComposeContentTestRule, val dark: Boolean) : Au
             .save(
                 SavedSession(
                     "s1",
-                    "You · What is Newton's second law?\nTutor · Force equals mass times " +
-                        "acceleration, F = ma. Doubling the force doubles the acceleration.",
+                    encodeThread(
+                        listOf(
+                            SavedTurn(
+                                "What is Newton's second law?",
+                                "Force equals mass times acceleration, F = ma. Doubling the " +
+                                    "force doubles the acceleration.",
+                            )
+                        )
+                    ),
                     day(1),
                 )
             )
         db.sessions()
-            .save(
-                SavedSession("s2", "You · Define entropy\nTutor · A measure of disorder.", day(2))
-            )
+            .save(SavedSession("s2", "\nYou · Define entropy\nA measure of disorder.", day(2)))
     }
 
     /** Renders [content] in the theme under test, with the top tabs when [page] is set. */
@@ -295,7 +300,7 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
         seedSessions()
         show(Page.Library) { Library(db.cards(), null, {}, db.sessions(), clock) }
         click("Saved sessions")
-        click("Define entropy", substring = true)
+        click("What is Newton's second law?")
         await("All sessions")
     }),
     Learn({ show(Page.Learn) { Learn(worksheets, "", {}, {}) {} } }),

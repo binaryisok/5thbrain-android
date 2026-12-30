@@ -48,7 +48,13 @@ fun Review(
         ReviewBar(reviewed, reviewed + due, exit)
         DeckChip("My flashcards")
         when {
-            cards == null -> CircularProgressIndicator()
+            cards == null ->
+                SkeletonCard(
+                    Modifier.heightIn(min = (LocalConfiguration.current.screenHeightDp * 0.6f).dp),
+                    lines = 3,
+                    label = "Loading cards",
+                    shape = MaterialTheme.shapes.large,
+                )
             card == null ->
                 StudyCard {
                     Text("All caught up", style = MaterialTheme.typography.headlineMedium)

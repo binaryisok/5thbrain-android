@@ -32,8 +32,8 @@ internal fun Learn(
     Column(Modifier.fillMaxSize().imePadding()) {
         LazyColumn(
             Modifier.weight(1f),
-            contentPadding = PaddingValues(Spacing.s4),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+            contentPadding = PaddingValues(PageGutter),
+            verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             item {
                 PageTitle("Learn", "Ask for a lesson or choose a previous topic for more practice.")

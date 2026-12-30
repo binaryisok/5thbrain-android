@@ -162,8 +162,8 @@ internal fun Assessment(
     }
     LazyColumn(
         Modifier.imePadding(),
-        contentPadding = PaddingValues(Spacing.s5),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s4),
+        contentPadding = PaddingValues(PageGutter),
+        verticalArrangement = Arrangement.spacedBy(CardGap),
     ) {
         item {
             StudyCard {
@@ -217,7 +217,7 @@ internal fun Assessment(
                     )
             }
         }
-        item { Text("Requests", style = MaterialTheme.typography.titleMedium) }
+        item { SectionHeader("Requests") }
         if (rows.isEmpty())
             item {
                 StudyCard {

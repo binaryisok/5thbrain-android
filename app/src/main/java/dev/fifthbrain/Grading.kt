@@ -68,8 +68,8 @@ fun Grading(account: StudyAccount) {
     }
     LazyColumn(
         Modifier.imePadding(),
-        contentPadding = PaddingValues(Spacing.s5),
-        verticalArrangement = Arrangement.spacedBy(Spacing.s4),
+        contentPadding = PaddingValues(PageGutter),
+        verticalArrangement = Arrangement.spacedBy(CardGap),
     ) {
         item {
             StudyCard {
@@ -116,7 +116,7 @@ fun Grading(account: StudyAccount) {
                 if (message.isNotEmpty()) ErrorText(message)
             }
         }
-        item { Text("Submissions", style = MaterialTheme.typography.titleMedium) }
+        item { SectionHeader("Submissions") }
         if (rows.isEmpty())
             item { EmptyCard("No answers submitted yet. Submissions stay on this device.") }
         items(rows, key = { it.requestKey }) { row ->

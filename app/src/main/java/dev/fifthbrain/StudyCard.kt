@@ -1,16 +1,31 @@
 package dev.fifthbrain
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.Spacing
+
+/**
+ * Page spacing from design-system.md "Spacing and layout" (audit A-17): the compact screen gutter,
+ * the gap between cards in a list and the gap between sections. Medium and expanded widths (24 and
+ * 32 dp gutters) wait for the adaptive navigation work.
+ */
+internal val PageGutter = Spacing.s4
+internal val CardGap = Spacing.s3
+internal val SectionGap = Spacing.s8
 
 /**
  * A static card, drawn as the design-system Card (audit A-16): elevation 1, which in both schemes
@@ -129,13 +144,13 @@ internal fun PageTitle(title: String, detail: String) {
 
 /**
  * A section heading in title medium with an optional muted count at the end, like "Recent
- * bookmarks" in the Library reference. The 12 dp top padding plus the list gap gives 24 dp between
- * sections.
+ * bookmarks" in the Library reference. Its top padding plus the 12 dp list gap gives the 32 dp
+ * [SectionGap] between sections.
  */
 @Composable
 internal fun SectionHeader(title: String, trailing: String? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(top = Spacing.s3),
+        Modifier.fillMaxWidth().padding(top = SectionGap - CardGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -151,4 +166,44 @@ internal fun SectionHeader(title: String, trailing: String? = null) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
     }
+}
+
+/**
+ * A loading placeholder in the shape of a level 1 list card (audit A-18): a short label bar over
+ * [lines] text bars in surface-3. Pass [shape] to match a card with another radius. It does not
+ * animate, so it needs no reduced-motion variant. TalkBack reads it once as a loading indicator.
+ */
+@Composable
+internal fun SkeletonCard(
+    modifier: Modifier = Modifier,
+    lines: Int = 2,
+    label: String = "Loading",
+    shape: androidx.compose.ui.graphics.Shape = MaterialTheme.shapes.medium,
+) {
+    Surface(
+        modifier.fillMaxWidth().clearAndSetSemantics {
+            contentDescription = label
+            progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+        },
+        color = MaterialTheme.colorScheme.surface,
+        shape = shape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        StudyCardBody {
+            SkeletonBar(0.4f, Spacing.s3)
+            repeat(lines) { SkeletonBar(if (it == lines - 1) 0.7f else 1f, Spacing.s4) }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonBar(width: Float, height: Dp) {
+    Box(
+        Modifier.fillMaxWidth(width)
+            .height(height)
+            .background(
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                MaterialTheme.shapes.extraSmall,
+            )
+    )
 }

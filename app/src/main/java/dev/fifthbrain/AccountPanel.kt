@@ -154,9 +154,8 @@ internal fun AccountPanel(
     }
 
     Column(
-        Modifier.verticalScroll(rememberScrollState())
-            .padding(if (current != null) Spacing.s4 else Spacing.s5),
-        verticalArrangement = Arrangement.spacedBy(if (current != null) Spacing.s6 else Spacing.s3),
+        Modifier.verticalScroll(rememberScrollState()).padding(PageGutter),
+        verticalArrangement = Arrangement.spacedBy(if (current != null) Spacing.s6 else CardGap),
     ) {
         if (current == null) Text("Study account", style = MaterialTheme.typography.headlineMedium)
         if (blocked != null)

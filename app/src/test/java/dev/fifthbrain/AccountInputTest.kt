@@ -231,16 +231,16 @@ class AccountInputTest {
         export.assertIsNotEnabled()
         val button = export.fetchSemanticsNode().boundsInRoot
         assertTrue(button.height >= 48f)
-        // The signed-out gutter is 20 dp and the card padding 16 dp.
-        assertEquals(36f, button.left, 0.5f)
-        assertEquals(400f - 36f, button.right, 0.5f)
+        // The signed-out gutter is 16 dp and the card padding 16 dp.
+        assertEquals(32f, button.left, 0.5f)
+        assertEquals(400f - 32f, button.right, 0.5f)
         assertTrue(button.bottom <= bounds("Email").top)
 
         // The card is outlined in the error colour around the notice and the button.
         val pixels = bitmap()
         for (y in listOf(bounds(title).center.y, button.center.y)) {
-            assertEquals(DarkColors.error.toArgb(), pixels.getPixel(20, y.toInt()))
-            assertEquals(DarkColors.surface.toArgb(), pixels.getPixel(28, y.toInt()))
+            assertEquals(DarkColors.error.toArgb(), pixels.getPixel(16, y.toInt()))
+            assertEquals(DarkColors.surface.toArgb(), pixels.getPixel(24, y.toInt()))
         }
 
         ui.onNodeWithText("Email").performTextInput("a@example.org")

@@ -143,15 +143,15 @@ class AssessmentHubTest {
         ui.onNodeWithText("Sign in to ask the tutor and save your chats.").assertIsDisplayed()
         val button = ui.onNode(hasText("Sign in") and hasClickAction())
         val bounds = button.fetchSemanticsNode().boundsInRoot
-        // The 20 dp gutter plus the 16 dp card padding, at the 48 dp touch height.
-        assertEquals(36f, bounds.left, 0.5f)
-        assertEquals(400f - 36f, bounds.right, 0.5f)
+        // The 16 dp gutter plus the 16 dp card padding, at the 48 dp touch height.
+        assertEquals(32f, bounds.left, 0.5f)
+        assertEquals(400f - 32f, bounds.right, 0.5f)
         assertTrue("button height ${bounds.height}", bounds.height >= 48f)
-        // The button sits on a level 1 card: border column at x = 20, page background outside it.
+        // The button sits on a level 1 card: border column at x = 16, page background outside it.
         val y = bounds.center.y.toInt()
         val pixels = bitmap()
-        assertEquals(DarkColors.surface.toArgb(), pixels.getPixel(28, y))
-        assertEquals(DarkColors.border.toArgb(), pixels.getPixel(20, y))
+        assertEquals(DarkColors.surface.toArgb(), pixels.getPixel(24, y))
+        assertEquals(DarkColors.border.toArgb(), pixels.getPixel(16, y))
         assertEquals(DarkColors.bg.toArgb(), pixels.getPixel(10, y))
 
         button.performClick()

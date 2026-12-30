@@ -51,8 +51,8 @@ fun Library(
         }
         LazyColumn(
             Modifier.safeDrawingPadding().imePadding(),
-            contentPadding = PaddingValues(Spacing.s4),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+            contentPadding = PaddingValues(PageGutter),
+            verticalArrangement = Arrangement.spacedBy(CardGap),
         ) {
             item { PageTitle("Library", "My flashcards, worksheet topics and saved chats") }
             cards
@@ -142,7 +142,7 @@ fun Library(
             val deck = cards
             item { SectionHeader("Saved cards", deck?.let { count(it.size, "card") }) }
             when {
-                deck == null -> item { CircularProgressIndicator() }
+                deck == null -> items(2) { SkeletonCard(lines = 2, label = "Loading cards") }
                 deck.isEmpty() -> item { EmptyCard("Add your first card to study offline.") }
                 else ->
                     items(deck, key = { it.id }) { card ->

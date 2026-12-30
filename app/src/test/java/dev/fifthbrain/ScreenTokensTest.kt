@@ -101,20 +101,20 @@ class ScreenTokensTest {
     }
 
     /**
-     * A full-width control inside a StudyCard sits at the 20 dp gutter plus 16 dp card padding. The
-     * card is a level 1 card (audit A-16): its 1 dp border is the pixel column at x = 20, the card
+     * A full-width control inside a StudyCard sits at the 16 dp gutter plus 16 dp card padding. The
+     * card is a level 1 card (audit A-16): its 1 dp border is the pixel column at x = 16, the card
      * padding shows surface and the gutter shows the page background. Pass [unmerged] for text
      * inside a clickable card, whose merged node spans the whole card.
      */
     private fun assertOnCard(label: String, unmerged: Boolean = false) {
         val bounds =
             ui.onNodeWithText(label, useUnmergedTree = unmerged).fetchSemanticsNode().boundsInRoot
-        assertEquals(label, 36f, bounds.left, 0.5f)
+        assertEquals(label, 32f, bounds.left, 0.5f)
         val y = bounds.center.y.toInt()
         val pixels = bitmap()
-        assertEquals(label, DarkColors.surface.toArgb(), pixels.getPixel(28, y))
-        assertEquals(label, DarkColors.border.toArgb(), pixels.getPixel(20, y))
-        assertEquals(label, DarkColors.bg.toArgb(), pixels.getPixel(19, y))
+        assertEquals(label, DarkColors.surface.toArgb(), pixels.getPixel(24, y))
+        assertEquals(label, DarkColors.border.toArgb(), pixels.getPixel(16, y))
+        assertEquals(label, DarkColors.bg.toArgb(), pixels.getPixel(15, y))
         assertEquals(label, DarkColors.bg.toArgb(), pixels.getPixel(10, y))
     }
 
@@ -128,7 +128,7 @@ class ScreenTokensTest {
         val submit = ui.onNodeWithText("Request worksheet")
         val button = submit.fetchSemanticsNode().boundsInRoot
         assertTrue("button height ${button.height}", button.height >= 48f)
-        assertEquals(400f - 36f, button.right, 0.5f)
+        assertEquals(400f - 32f, button.right, 0.5f)
         assertOnCard("Request worksheet")
         // The medium (10 dp) corner leaves the button's corner pixel on the card surface.
         val pixels = bitmap()

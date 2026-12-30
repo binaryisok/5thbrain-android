@@ -48,7 +48,9 @@ A-05 first, because the Assessment switch hides which view is open and
 loses it on a tab change, then A-06 in the same header and A-14. Next
 came A-26, because a tab switch throws the student out of a review, then
 the Tutor fixes A-12 and A-15, which change existing controls only. A-13
-needs a level source from the recorder and a timer, so it waits. A
+needs a level source from the recorder and a timer, so it waits. A-25
+came next, because a reopened saved chat showed internal turn markers,
+then A-18 and A-17, the last S3 fixes to existing list screens. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -83,15 +85,15 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Fixed |
 | A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Fixed |
 | A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Fixed |
-| A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Open |
-| A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Open |
+| A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Fixed |
+| A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Fixed |
 | A-19 | S3 | Theme | ColorScheme roles differ from handoff.md (surfaceTint, tertiary, inversePrimary, onSecondaryContainer) | Open |
 | A-20 | S3 | Theme | Theme is fixed to dark; no system or in-app choice | Open |
 | A-21 | S3 | Library | Title uses the web page title size | Fixed |
 | A-22 | S2 | Review session (J7-02) | No card, grade buttons inline instead of in thumb reach, two grades, no progress | Fixed |
 | A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Fixed |
 | A-24 | S3 | Review session | Save failure text is not in the error colour | Fixed |
-| A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Open |
+| A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Fixed |
 | A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Fixed |
 | A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Fixed |
 | A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card | Fixed |
@@ -336,6 +338,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   32 dp between sections.
 - **Actual:** 20 dp gutter (`Spacing.s5`) and 16 dp between all items, with
   no larger gap between sections.
+- **Status:** Fixed. `PageGutter` (16 dp), `CardGap` (12 dp) and `SectionGap` (32 dp) in `StudyCard.kt` set the spacing of Worksheets, Answer grading, signed-out Account, saved sessions, the Assessment title and the signed-in prompts, and Library and Learn now use the same constants. `SectionHeader` pads its top by 20 dp so that, with the 12 dp list gap, sections start 32 dp after the previous card; the "Requests" and "Submissions" headings use it. Signed-in Account keeps its 24 dp between rows of the page, because there the title and profile card share that gap. Medium and expanded widths still get the 16 dp gutter until the adaptive navigation work (A-01). `app/src/test/java/dev/fifthbrain/ListLayoutTest.kt` checks the 16 dp gutter and border column, the 32 dp gap before "Requests" and "Saved cards" and the 12 dp gap between request cards; `ScreenTokensTest`, `GradingThemeTest`, `AccountInputTest` and `AssessmentHubTest` now expect the 16 dp gutter, and the goldens were re-recorded.
 
 ### A-18 · Spinners instead of skeletons
 
@@ -346,6 +349,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Expected:** Skeleton rows in the shape of the cards being loaded.
 - **Actual:** A bare `CircularProgressIndicator` at the top left of the
   list.
+- **Status:** Fixed. `SkeletonCard` (`StudyCard.kt`) is a level 1 card holding a short label bar and text bars in surface-3. Library shows two while its cards load, saved sessions three, and a review session opened before its cards load shows one in the flashcard's `lg` shape at 60% of the viewport. Skeletons do not shimmer, so reduced motion needs no variant; TalkBack reads each as one indeterminate progress node ("Loading cards", "Loading saved sessions"). No `CircularProgressIndicator` is left in the app. `app/src/test/java/dev/fifthbrain/ListLayoutTest.kt` holds each screen in its loading state and checks that the only indeterminate progress nodes are the labelled skeletons, their gutter, border, surface and bar pixels, and the review skeleton height.
 
 ### A-19 · ColorScheme roles differ from handoff.md
 
@@ -444,6 +448,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   new-card form and the card list. An opened session renders the raw
   transcript in `bodyLarge`, including the internal "You · question"
   separators, instead of bubbles and answer cards in the `reading` style.
+- **Status:** Fixed. The entry is already a full-width row with a chevron (Library restyle). Saving a chat now stores its turns as JSON (`{"version":1,"turns":[{"question","answer"}]}`) in the existing `transcript` column, so the Room schema does not change and a pasted "You · " line stays inside its own question. A reopened session draws each turn with the Tutor's own `QuestionBubble` and `AnswerCard` (`TutorParts.kt`), and the list previews the first question. Rows saved before this change are split on their "You · " lines, and text with no marker reads as one answer. `app/src/test/java/dev/fifthbrain/SessionLibraryTest.kt` checks the round trip with a pasted marker, legacy parsing, the previews, the bubble and answer card pixels and reading style with no marker left on screen, and that the Tutor saves its thread turn by turn.
 
 ### A-26 · Leaving the Library tab discards an open review
 

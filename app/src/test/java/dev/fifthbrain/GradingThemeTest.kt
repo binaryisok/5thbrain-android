@@ -108,17 +108,17 @@ class GradingThemeTest {
         }
 
     /**
-     * A full-width control on a StudyCard spans the 20 dp gutter plus the 16 dp card padding, on a
-     * level 1 card whose 1 dp border is the pixel column at x = 20 (audit A-16).
+     * A full-width control on a StudyCard spans the 16 dp gutter plus the 16 dp card padding, on a
+     * level 1 card whose 1 dp border is the pixel column at x = 16 (audit A-16).
      */
     private fun assertFullWidthOnCard(label: String) {
         val b = bounds(label)
-        assertEquals(label, 36f, b.left, 0.5f)
-        assertEquals(label, 400f - 36f, b.right, 0.5f)
+        assertEquals(label, 32f, b.left, 0.5f)
+        assertEquals(label, 400f - 32f, b.right, 0.5f)
         val y = b.center.y.toInt()
         val pixels = bitmap()
-        assertEquals(label, DarkColors.surface.toArgb(), pixels.getPixel(28, y))
-        assertEquals(label, DarkColors.border.toArgb(), pixels.getPixel(20, y))
+        assertEquals(label, DarkColors.surface.toArgb(), pixels.getPixel(24, y))
+        assertEquals(label, DarkColors.border.toArgb(), pixels.getPixel(16, y))
         assertEquals(label, DarkColors.bg.toArgb(), pixels.getPixel(10, y))
     }
 

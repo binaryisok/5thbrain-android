@@ -342,8 +342,9 @@ affect the website_backend platform smoke test, which was not run here.
   and changes no request, so it cannot affect the website_backend platform
   smoke test, which was not run here.
 - Saved sessions, opened from Library, list each chat as a tappable card with
-  a muted date label and a two-line preview. The empty state is a muted card
-  and an opened transcript reads in body large on a card.
+  a muted date label and the first question as a two-line preview. The
+  empty state is a muted card, and an opened session shows the question
+  bubbles and answer cards of the live Tutor thread.
 - Signed out, Learn and Worksheets show the sign-in prompt on a card with a
   full-width Sign in button.
 - Flashcard review follows the Stitch reference (`08-flashcard-review.png`).
@@ -423,10 +424,11 @@ affect the website_backend platform smoke test, which was not run here.
   screen is covered in both schemes by the screenshot suite below, which
   detects drift but does not check renders against the design tokens.
 - Every card is a level 1 card (surface, 1 dp border, md shape) now that
-  StudyCard matches the design-system Card (A-16). Library, Learn and
-  signed-in Account use a 16 dp gutter; Worksheets, Answer grading,
-  signed-out Account and saved sessions keep a 20 dp gutter and 16 dp card
-  gap (A-17). Light mode is not checked on Library or Learn.
+  StudyCard matches the design-system Card (A-16). Every list screen uses
+  the 16 dp gutter, 12 dp card gap and 32 dp section gap (A-17); medium and
+  expanded widths still use 16 dp. Loading states are skeleton cards
+  (A-18), and a reopened saved session reads as bubbles and answer cards
+  (A-25). Light mode is not checked on Library or Learn.
 - No emulator run has captured the restyled Worksheets, Account, Library,
   Learn or saved sessions screens. The evidence PNGs show the earlier design
   pass.
@@ -464,8 +466,13 @@ affect the website_backend platform smoke test, which was not run here.
   button) are fixed and covered by `AssessmentHubTest`. A-26 (a tab switch
   discards an open review) is fixed and covered by `ReviewTabTest`, and
   A-12 (pill Save session and Play reply) and A-15 (dark mode detected by
-  colour) by `TutorAppearanceTest`. These nine are client-only and change no
+  colour) by `TutorAppearanceTest`. A-25 (saved chats reopened as a raw
+  transcript) is fixed and covered by `SessionLibraryTest`: saves store the
+  turns as JSON in the existing `transcript` column, with no schema change,
+  and older rows are split on their "You · " lines. A-18 (spinners) and
+  A-17 (20 dp gutter, no section gap) are fixed and covered by
+  `ListLayoutTest`. These twelve are client-only and change no
   request, so they cannot affect the website_backend platform smoke test,
   which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  13 stay open, and the test checks that each fixed entry names its test.
+  10 stay open, and the test checks that each fixed entry names its test.

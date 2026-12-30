@@ -200,3 +200,34 @@ internal fun ComposerField(
             ),
     )
 }
+
+/** The student's question: a right-aligned primary-container bubble, at most 80% wide. */
+@Composable
+internal fun ColumnScope.QuestionBubble(text: String) {
+    Surface(
+        Modifier.align(Alignment.End).fillMaxWidth(0.8f).wrapContentWidth(Alignment.End),
+        shape = Shape.lg,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Text(text, Modifier.padding(Spacing.s3))
+    }
+}
+
+/**
+ * A tutor answer: a full-width surface card in the reading style, outlined in dark and lifted by a
+ * shadow in light. [textModifier] tags the text for tests.
+ */
+@Composable
+internal fun AnswerCard(text: String, textModifier: Modifier = Modifier) {
+    val dark = LocalStudyDark.current
+    Surface(
+        Modifier.fillMaxWidth(),
+        shape = Shape.md,
+        color = MaterialTheme.colorScheme.surface,
+        border = if (dark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        shadowElevation = if (dark) 0.dp else 1.dp,
+    ) {
+        Text(text, Modifier.padding(Spacing.s4).then(textModifier), style = StudyType.reading)
+    }
+}

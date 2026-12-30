@@ -30,7 +30,7 @@ internal fun AssessmentHub(
     Column {
         Text(
             "Assessment",
-            Modifier.padding(start = Spacing.s5, end = Spacing.s5, top = Spacing.s5).semantics {
+            Modifier.padding(start = PageGutter, end = PageGutter, top = PageGutter).semantics {
                 heading()
             },
             style = MaterialTheme.typography.titleLarge,
@@ -72,7 +72,7 @@ internal fun AssessmentHub(
 /** The signed-out state of a screen: one line saying why, and a full-width 48 dp Sign in. */
 @Composable
 internal fun SignInPrompt(reason: String, signIn: () -> Unit) {
-    Column(Modifier.padding(Spacing.s5)) {
+    Column(Modifier.padding(PageGutter)) {
         StudyCard {
             Text(reason, style = MaterialTheme.typography.bodyLarge)
             Button(

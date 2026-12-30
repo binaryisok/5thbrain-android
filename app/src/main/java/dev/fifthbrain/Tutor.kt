@@ -305,6 +305,11 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     LaunchedEffect(connection, free, outbox.size) {
         if (free) outbox.next()?.let { submit(it, it.text, queued = true) }
     }
+    // The answer text of turn [index], between its question and the next one.
+    fun answerOf(index: Int): String {
+        val end = turns.getOrNull(index + 1)?.start ?: transcript.length
+        return transcript.substring(turns[index].answerStart, end)
+    }
     val scroll = rememberScrollState()
 
     val colors = MaterialTheme.colorScheme
@@ -332,35 +337,9 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         ) {
             if (turns.isEmpty()) TutorStarters(dark, ready, ::ask)
             turns.forEachIndexed { index, turn ->
-                Surface(
-                    Modifier.align(Alignment.End)
-                        .fillMaxWidth(0.8f)
-                        .wrapContentWidth(Alignment.End),
-                    shape = Shape.lg,
-                    color = colors.primaryContainer,
-                    contentColor = colors.onPrimaryContainer,
-                ) {
-                    Text(turn.question, Modifier.padding(Spacing.s3))
-                }
-                val next = turns.getOrNull(index + 1)
-                val answer =
-                    transcript.substring(turn.answerStart, next?.start ?: transcript.length) +
-                        if (next == null) preview else ""
-                if (answer.isNotBlank()) {
-                    Surface(
-                        Modifier.fillMaxWidth(),
-                        shape = Shape.md,
-                        color = colors.surface,
-                        border = border,
-                        shadowElevation = if (dark) 0.dp else 1.dp,
-                    ) {
-                        Text(
-                            answer,
-                            Modifier.padding(Spacing.s4).testTag("tutor-answer"),
-                            style = StudyType.reading,
-                        )
-                    }
-                }
+                QuestionBubble(turn.question)
+                val answer = answerOf(index) + if (index == turns.lastIndex) preview else ""
+                if (answer.isNotBlank()) AnswerCard(answer, Modifier.testTag("tutor-answer"))
             }
             if (complete && sessions != null) {
                 Text(
@@ -373,7 +352,12 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                     shape = Shape.md,
                     enabled = !saving && !saved,
                     onClick = {
-                        val row = SavedSession(localId, transcript, System.currentTimeMillis())
+                        val thread =
+                            turns.mapIndexed { i, turn ->
+                                SavedTurn(turn.question, answerOf(i).trim())
+                            }
+                        val row =
+                            SavedSession(localId, encodeThread(thread), System.currentTimeMillis())
                         saving = true
                         scope.launch {
                             try {
