@@ -170,14 +170,67 @@ class TodayTest {
     }
 
     @Test
-    fun theFirstCardSitsInTheGutterUnderTheHeader() {
+    fun theAppBarComesFirstAndTheFirstCardSitsInTheGutterUnderTheGreeting() {
         render()
         waitFor("No flashcards yet")
+        val bar = ui.onNode(isHeading() and hasText("Today")).fetchSemanticsNode()
         val header = ui.onNode(isHeading() and hasText("Good morning")).fetchSemanticsNode()
         val card = ui.onNodeWithText("No flashcards yet").fetchSemanticsNode()
-        assertTrue(header.boundsInRoot.top < 48f)
+        assertTrue(bar.boundsInRoot.top < 48f)
+        assertTrue(header.boundsInRoot.top >= bar.boundsInRoot.bottom)
+        // The Account button sits at the end of the app bar row, at least 48 dp square.
+        val button = ui.onNodeWithContentDescription("Account").fetchSemanticsNode().boundsInRoot
+        assertEquals(400f - 16f, button.right, 0.5f)
+        assertTrue(button.width >= 48f && button.height >= 48f)
+        assertTrue(button.top < bar.boundsInRoot.bottom && button.bottom > bar.boundsInRoot.top)
         // 16 dp gutter plus 16 dp card padding.
         assertEquals(32f, card.boundsInRoot.left, 0.5f)
         assertTrue(card.boundsInRoot.top > header.boundsInRoot.bottom)
+    }
+
+    @Test
+    fun cardsFollowTheReferenceOrderWithStartReviewBesideTheCount() {
+        runBlocking {
+            db.cards().add(Card("Force", "ma"))
+            db.worksheets().save(Worksheet(account.owner, "b", "Thermodynamics", 5, "j2", null, 2))
+        }
+        render(account)
+        waitFor("Continue learning")
+        waitFor("Flashcards due")
+        fun top(text: String) = ui.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        val greeting = top("Good morning")
+        val learning = top("Continue learning")
+        val flashcards = top("Flashcards due")
+        val plan =
+            ui.onNode(isHeading() and hasText("Today’s plan")).fetchSemanticsNode().boundsInRoot
+        assertTrue(greeting.bottom < learning.top)
+        assertTrue(learning.bottom < flashcards.top)
+        assertTrue(flashcards.bottom < plan.top)
+        // Start review sits on the count's row, at its end, rather than below it.
+        // The plan's first row repeats the count, so take the card's, which is above it.
+        val count =
+            ui.onAllNodesWithText("1 card due · ~1 min")[0].fetchSemanticsNode().boundsInRoot
+        val start = ui.onNode(hasText("Start review") and hasClickAction()).fetchSemanticsNode()
+        val button = start.boundsInRoot
+        assertTrue(button.left > count.right)
+        assertTrue(button.top < count.bottom && button.bottom > count.top)
+        assertTrue(button.height >= 48f)
+        // The plan is one card: each step is a row of at least 48 dp under the plan title, in
+        // order, sharing the title's left edge.
+        val rows =
+            listOf(
+                    "Review 1 due card",
+                    "Check your Thermodynamics worksheet",
+                    "Ask the tutor one question",
+                )
+                .map {
+                    ui.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+                }
+        assertTrue(rows.first().top > plan.bottom)
+        rows.zipWithNext().forEach { (a, b) -> assertTrue(a.bottom <= b.top) }
+        rows.forEach {
+            assertTrue(it.height >= 48f)
+            assertEquals(plan.left, it.left, 0.5f)
+        }
     }
 }

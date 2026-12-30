@@ -148,7 +148,9 @@ class StudyShellTest {
             assertTrue("$label slot $slot", slot.left >= 0f && slot.right <= 320f)
             assertEquals(label, 640f - 8f, slot.bottom, 0.5f)
 
-            val text = ui.onNodeWithText(label, useUnmergedTree = true)
+            // Today's app bar also reads "Today", so take the label inside the bar item.
+            val text =
+                ui.onNode(hasText(label) and hasAnyAncestor(isSelectable()), useUnmergedTree = true)
             val layouts = mutableListOf<TextLayoutResult>()
             text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val layout = layouts.single()
@@ -163,8 +165,8 @@ class StudyShellTest {
         // The default page is Today, and only its item is selected.
         item("Today").assertIsSelected()
         for (label in labels - "Today") item(label).assertIsNotSelected()
-        // No top tab row remains: the first thing on screen is Today's greeting.
-        val title = bounds(ui.onNode(isHeading() and hasText("Good ", substring = true)))
+        // No top tab row remains: the first thing on screen is Today's own app bar title.
+        val title = bounds(ui.onNode(isHeading() and hasText("Today")))
         assertTrue("title at ${title.top}", title.top < 48f)
     }
 

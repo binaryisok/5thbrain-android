@@ -1,5 +1,6 @@
 package dev.fifthbrain
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -17,7 +18,8 @@ import java.util.Locale
 
 // Today after the Stitch home reference (J0-02 `01-home-today.png`, audit A-02): the first screen
 // after launch and sign-in. It shows what the app knows on the device: due flashcards, the latest
-// worksheet request and a short plan. Streak, days to the exam and mastery rings have no source in
+// worksheet request and a short plan, in the reference's card order. Streak, days to the exam and
+// mastery rings have no source in
 // the active backend contract yet, so they are left out rather than drawn with made-up values.
 
 /** "Good morning" before noon, "Good afternoon" before 17:00, then "Good evening". */
@@ -73,7 +75,12 @@ internal fun todayPlan(due: Int, latest: Worksheet?, signedIn: Boolean): List<Pl
 
 /**
  * The Today screen. [cards] is null while the deck loads. [go] opens a plan step's destination and
- * [account] opens Account, which sits behind the header button instead of a bottom bar slot.
+ * [account] opens Account, which sits behind the app bar button instead of a bottom bar slot.
+ *
+ * The order follows the reference: an app bar titled Today, the greeting, Continue learning, the
+ * Flashcards due card with Start review beside the count, then Today's plan as one card of divided
+ * rows. The plan rows have no completion state on the device, so they open their screen with a
+ * chevron instead of drawing checkboxes.
  */
 @Composable
 internal fun Today(
@@ -94,35 +101,42 @@ internal fun Today(
         contentPadding = PaddingValues(PageGutter),
         verticalArrangement = Arrangement.spacedBy(CardGap),
     ) {
+        item { TodayBar(account) }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(
-                    Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.s1),
-                ) {
+            Column(
+                Modifier.padding(top = Spacing.s3, bottom = Spacing.s3),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s1),
+            ) {
+                Text(
+                    greeting(date.hour),
+                    Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()).format(date),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (signedIn && latest != null) {
+            item {
+                LevelCard({ go(PlanTarget.Practice) }) {
                     Text(
-                        greeting(date.hour),
-                        Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())
-                            .format(date),
+                        "Continue learning",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                IconButton(account, Modifier.size(Spacing.s12)) {
-                    Icon(
-                        painterResource(R.drawable.person),
-                        "Account",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(latest.topic, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${count(latest.quantity, "question")} · ${latest.status ?: "Unconfirmed"}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = statusColor(latest.status),
                     )
                 }
             }
         }
-        item { SectionHeader("Flashcards") }
         item {
             when {
                 cards == null -> SkeletonCard(lines = 1, label = "Loading cards")
@@ -135,47 +149,107 @@ internal fun Today(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                else -> ReviewEntry(cards, clock) { go(PlanTarget.Review) }
+                else -> DueCard(due, cards, now) { go(PlanTarget.Review) }
             }
         }
-        if (signedIn && latest != null) {
-            item { SectionHeader("Continue learning") }
-            item {
-                LevelCard({ go(PlanTarget.Practice) }) {
-                    Text(latest.topic, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "${count(latest.quantity, "question")} · ${latest.status ?: "Unconfirmed"}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = statusColor(latest.status),
-                    )
+        item { PlanCard(todayPlan(due, latest, signedIn), go) }
+    }
+}
+
+/** The app bar: the 5thbrain mark, the Today title and the Account button at the end. */
+@Composable
+private fun TodayBar(account: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.school), null, tint = MaterialTheme.colorScheme.primary)
+        Text(
+            "Today",
+            Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        IconButton(account, Modifier.size(Spacing.s12)) {
+            Icon(
+                painterResource(R.drawable.person),
+                "Account",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** "Flashcards due" with the count and estimate, and Start review at the end of the row. */
+@Composable
+private fun DueCard(due: Int, cards: List<Card>, now: Long, start: () -> Unit) {
+    LevelCard {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.s1)) {
+                Text(
+                    if (due > 0) "Flashcards due" else "All caught up",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    if (due > 0) dueSummary(due) else nextDue(cards, now),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (due > 0)
+                Button(
+                    start,
+                    Modifier.heightIn(min = Spacing.s12),
+                    shape = MaterialTheme.shapes.medium,
+                ) {
+                    Text("Start review")
                 }
-            }
         }
-        item { SectionHeader("Today’s plan") }
-        todayPlan(due, latest, signedIn).forEach { step ->
-            item(key = step.title) {
-                LevelCard({ go(step.go) }) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
-                        verticalAlignment = Alignment.CenterVertically,
+    }
+}
+
+/** Today's plan as one card: a title, then one tappable row per step with dividers between. */
+@Composable
+private fun PlanCard(steps: List<PlanStep>, go: (PlanTarget) -> Unit) {
+    LevelCard {
+        Text(
+            "Today’s plan",
+            Modifier.semantics { heading() },
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Column {
+            steps.forEachIndexed { index, step ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = Spacing.s12)
+                        .clickable { go(step.go) }
+                        .padding(vertical = Spacing.s3),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.s1),
                     ) {
-                        Column(
-                            Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.s1),
-                        ) {
-                            Text(step.title, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                step.detail,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(
-                            painterResource(R.drawable.chevron_right),
-                            null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(step.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            step.detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Icon(
+                        painterResource(R.drawable.chevron_right),
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

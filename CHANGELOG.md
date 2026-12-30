@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Today follows the Stitch home layout: an app bar with the 5thbrain mark,
+  the Today title and the Account button, a large greeting, then Continue
+  learning, a Flashcards due card with Start review beside the count, and
+  Today's plan as one card of divided rows.
 - The app now opens on Today, and sign-in returns there: a greeting, the
   flashcards due with Start review, the latest worksheet and a short plan
   whose rows open Review, Practice, Tutor or sign-in. Account moved from

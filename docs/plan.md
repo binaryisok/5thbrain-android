@@ -465,7 +465,17 @@ affect the website_backend platform smoke test, which was not run here.
 - Today (J0-02, A-02) is the launch and post-sign-in screen: greeting and
   date, the flashcard due card with Start review, the latest worksheet
   request and a plan built from local state. Streak, days to the exam and
-  mastery rings have no source yet and are not shown. `TodayTest` covers it.
+  mastery rings have no source yet and are not shown. The layout follows
+  `01-home-today.png`: an app bar with the mark, the Today title and the
+  Account button, a headline greeting, then Continue learning, a Flashcards
+  due card with Start review at the end of the count's row, and Today's
+  plan as one card of divided 48 dp rows. Plan rows open their screen with
+  a chevron; the reference checkboxes are left out because no plan
+  completion is stored, and the Roadmap link waits for the roadmap (A-34).
+  `TodayTest` covers the content, card order, button placement and plan
+  rows; the Today goldens were re-recorded. The change is client-only, so
+  it cannot affect the website_backend platform smoke test, which was not
+  run here.
 - The Tutor has an app bar (A-11) with a context chip and a New chat menu.
   Answers split into numbered steps and bordered math blocks, with TeX
   turned into Unicode text rather than typeset (A-10), and a finished answer
