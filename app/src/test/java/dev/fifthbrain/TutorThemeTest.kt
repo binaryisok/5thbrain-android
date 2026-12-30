@@ -3,7 +3,6 @@ package dev.fifthbrain
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -29,7 +28,7 @@ class TutorThemeTest {
     @get:Rule val ui = createComposeRule()
 
     @Test
-    fun activeTabAndTutorReplyUsePlatformTokens() {
+    fun selectedBarItemAndTutorReplyUsePlatformTokens() {
         val connection = TutorConnection { questions, emit ->
             val turn = questions.receive()
             emit(Delta(1, turn.client_message_id, "Mass times acceleration"))
@@ -40,10 +39,7 @@ class TutorThemeTest {
         ui.setContent {
             view = LocalView.current
             StudyTheme {
-                Column {
-                    StudyTabs(Page.Tutor, true) {}
-                    Tutor(connection, initial = "Force?")
-                }
+                StudyShell(Page.Tutor, true, {}, {}) { Tutor(connection, initial = "Force?") }
             }
         }
         ui.onNodeWithText("Send").performClick()
@@ -57,8 +53,13 @@ class TutorThemeTest {
         assertEquals(17.sp, style.fontSize)
         assertEquals(29.sp, style.lineHeight)
 
-        // Sample solid fill away from glyphs, and the bottom row of the selected indicator.
-        val tab = ui.onNode(hasText("Tutor") and isSelected()).fetchSemanticsNode().boundsInRoot
+        // The selected item draws the primary-container pill on the surface-2 bar. The tagged
+        // bounds exclude the pill's 6 dp top padding, which is sampled above the icon.
+        ui.onNode(hasText("Tutor") and isSelectable()).assertIsSelected()
+        val pill =
+            ui.onNodeWithTag("nav-pill-Tutor", useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
         val bitmap =
             ui.runOnIdle {
                 Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
@@ -66,12 +67,19 @@ class TutorThemeTest {
                 }
             }
         assertEquals(
-            Color(0xFF1D222A).toArgb(),
-            bitmap.getPixel(tab.left.toInt() + 4, tab.top.toInt() + 4),
+            Color(0xFF1A2742).toArgb(),
+            bitmap.getPixel(pill.center.x.toInt(), pill.top.toInt() - 3),
         )
         assertEquals(
-            Color(0xFF8AB4FF).toArgb(),
-            bitmap.getPixel(tab.center.x.toInt(), tab.bottom.toInt() - 1),
+            Color(0xFF1D222A).toArgb(),
+            bitmap.getPixel(
+                ui.onNode(hasText("Tutor") and isSelectable())
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .left
+                    .toInt() + 1,
+                pill.center.y.toInt(),
+            ),
         )
     }
 }

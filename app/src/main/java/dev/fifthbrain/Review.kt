@@ -35,6 +35,8 @@ fun Review(
     exit: () -> Unit,
 ) {
     BackHandler(onBack = exit)
+    // The grading buttons sit at the bottom edge, where the mic FAB would cover Good.
+    HideVoiceFab()
     val now = rememberNow(clock)
     var reviewed by rememberSaveable { mutableIntStateOf(0) }
     val due = cards?.count { it.dueAt <= now } ?: 0

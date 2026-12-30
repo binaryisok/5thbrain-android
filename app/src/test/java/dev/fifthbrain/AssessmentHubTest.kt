@@ -88,7 +88,7 @@ class AssessmentHubTest {
     @Test
     fun oneTitleThenTabsThatMarkTheOpenView() {
         render(account)
-        open("Assessment")
+        open("Practice")
         // One heading names the screen; neither view repeats its name as a second heading.
         val title = ui.onNode(isHeading() and hasText("Assessment")).fetchSemanticsNode()
         ui.onAllNodes(isHeading() and hasText("Worksheets")).assertCountEquals(0)
@@ -114,7 +114,7 @@ class AssessmentHubTest {
     @Test
     fun answerGradingStaysOpenAfterLeavingTheTab() {
         render(account)
-        open("Assessment")
+        open("Practice")
         open("Answer grading")
         tab("Answer grading").assertIsSelected()
         tab("Worksheets").assertIsNotSelected()
@@ -126,9 +126,9 @@ class AssessmentHubTest {
             }
         assertEquals(DarkColors.primary.toArgb(), bitmap().getPixel(y.first, y.second))
 
-        open("Library")
+        open("Review")
         ui.onNodeWithText("Submit an answer").assertDoesNotExist()
-        open("Assessment")
+        open("Practice")
         tab("Answer grading").assertIsSelected()
         ui.onNodeWithText("Submit an answer").assertIsDisplayed()
         open("Worksheets")

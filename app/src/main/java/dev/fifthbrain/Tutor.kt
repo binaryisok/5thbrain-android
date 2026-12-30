@@ -119,8 +119,18 @@ private suspend fun play(bytes: ByteArray) =
         }
     }
 
+/**
+ * The tutor conversation. [startVoice] asks to record a voice question as soon as the screen opens,
+ * as the shell's mic FAB does, and calls [voiceStarted] so the request runs once.
+ */
 @Composable
-fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSessions? = null) {
+fun Tutor(
+    connection: TutorConnection,
+    initial: String = "",
+    sessions: SavedSessions? = null,
+    startVoice: Boolean = false,
+    voiceStarted: () -> Unit = {},
+) {
     val localId = remember(connection) { UUID.randomUUID().toString() }
     var complete by remember(connection) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -229,6 +239,12 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                     }
             }
         }
+    LaunchedEffect(startVoice) {
+        if (!startVoice) return@LaunchedEffect
+        voiceStarted()
+        if (!busy && !saving && media == null && !recording)
+            permission.launch(Manifest.permission.RECORD_AUDIO)
+    }
     LaunchedEffect(connection, retry) {
         disconnected = false
         try {

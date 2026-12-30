@@ -108,7 +108,7 @@ Verified, on CI emulators (API 35, Pixel 6 profile) or the JVM:
 
 Partial:
 
-- Visual design. Tutor, the top tabs, Worksheets, Account, Library, Learn
+- Visual design. Tutor, the bottom bar, Worksheets, Account, Library, Learn
   and saved sessions use the design tokens and have Robolectric checks in
   the dark scheme only, except signed-in Account, which follows the Stitch
   reference and also has a light-scheme check (AccountThemeTest). Library and
@@ -260,10 +260,28 @@ affect the website_backend platform smoke test, which was not run here.
   Dark is the app default. Light is available to Compose callers only.
   Inter and JetBrains Mono ship in the APK. Spacing and numeric styles
   require explicit use. Token updates require refreshing the Kotlin files.
-- The five top tabs use a raised surface, secondary text for inactive
-  destinations and a primary label and underline for the selection.
-  Compact widths use small labels. Themed tests cover label bounds at
-  320 dp and the rendered dark tab colours.
+- The app shell follows the Stitch shell reference (J0-01, A-01). A bottom
+  bar on `surface-2` holds Learn, Tutor, Practice (the Assessment hub),
+  Review (the Library and flashcard review) and Account, each with a
+  rounded line icon and a small label in equal 56 dp slots. The selection
+  draws a `primary-container` pill (md shape) behind its icon and label in
+  `on-primary-container`; other items use secondary text. Today does not
+  exist yet (A-02), so Account takes its slot until settings exist. A 56 dp
+  round mic FAB in `primary` floats 16 dp above the bar at the end edge.
+  It opens Tutor and, signed in, asks for the microphone and starts
+  recording a voice question once; signed out it opens the Tutor sign-in
+  card. The FAB is left out on Tutor, whose composer has its own mic, and
+  on screens with a pinned bottom action (signed-in Learn, an open review)
+  through `HideVoiceFab`, and while an account request runs. Like the old
+  top tabs, the bar stays above the open keyboard, so it takes 72 dp from
+  the Tutor thread while typing; hiding it needs a device journey run. The shell is the same on
+  every width; rail and sidebar are open. `StudyShellTest` checks the
+  order, slot sizes and one-line labels at 320 dp, the pill and label
+  colours in both schemes, the FAB size, position and colour, the voice
+  start (once, with the permission request) and where the FAB hides.
+  `TutorThemeTest` checks the selected Tutor pill. The change is
+  client-only and changes no request, so it cannot affect the
+  website_backend platform smoke test, which was not run here.
 - Signed-in Tutor uses student bubbles, full-width answer cards with
   17 sp Inter and 29 sp line height, and a raised composer that switches
   between microphone and Send. Save, recording and playback use the existing
@@ -356,7 +374,7 @@ affect the website_backend platform smoke test, which was not run here.
   then Again (outlined, SRS again colour) and Good (filled, SRS good colour)
   with their next intervals, are 56 dp buttons at the bottom. A save failure
   uses the error colour. "All caught up" sits on a card with the next due
-  time and a full-width Back to library button. The top tabs stay visible during review (A-26),
+  time and a full-width Back to library button. The bottom bar stays visible during review (A-26),
   and the scheduler keeps its two grades. ReviewThemeTest checks this.
 - Library opens review from a card that shows "N cards due · ~M min" and a
   full-width Start review button, or "All caught up" with the next due time
@@ -394,7 +412,7 @@ affect the website_backend platform smoke test, which was not run here.
   graphics, en-US, UTC, fixed clock) and compares them with PNGs in
   `app/src/test/screenshots`. The states are: signed-out Library, Learn,
   Worksheets, Tutor, Account and registration through the real app root;
-  and, under the top tabs, signed-in Library, review prompt, answer and
+  and, in the app shell, signed-in Library, review prompt, answer and
   completion, saved sessions empty, list and transcript, Learn, Worksheets
   with and without requests, Answer grading, Tutor starters, answer and
   failed turn, Account and deletion confirmation. A pixel counts as changed
@@ -434,8 +452,9 @@ affect the website_backend platform smoke test, which was not run here.
   pass.
 - The Today dashboard, roadmap and mastery rings, PYQ search filters,
   timed question palette, annotated answer review and large SRS review card
-  remain reference designs. Adaptive bottom navigation, rail and sidebar
-  are also outstanding. The current signed-in landing page is Worksheets.
+  remain reference designs. The navigation rail and sidebar for medium and
+  expanded widths, and badges for due cards and pending evaluations, are
+  also outstanding. The current signed-in landing page is Worksheets.
 - Tutor still needs math rendering, tablet reading width, attachments,
   server-generated suggestions, graph, similar-question, flashcard and feedback actions.
   The separate voice screen with caption card, board, orb and call controls
@@ -471,8 +490,9 @@ affect the website_backend platform smoke test, which was not run here.
   turns as JSON in the existing `transcript` column, with no schema change,
   and older rows are split on their "You · " lines. A-18 (spinners) and
   A-17 (20 dp gutter, no section gap) are fixed and covered by
-  `ListLayoutTest`. These twelve are client-only and change no
+  `ListLayoutTest`. A-01 (top tab row instead of the bottom bar and mic
+  FAB) is fixed and covered by `StudyShellTest`. These thirteen are client-only and change no
   request, so they cannot affect the website_backend platform smoke test,
   which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  10 stay open, and the test checks that each fixed entry names its test.
+  9 stay open, and the test checks that each fixed entry names its test.

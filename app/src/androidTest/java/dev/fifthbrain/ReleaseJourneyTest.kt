@@ -97,7 +97,7 @@ class ReleaseJourneyTest {
         if (mode == "stack" && BuildConfig.DEBUG) screenshot("tutor-reply")
         tap("Save session")
         await("Session saved")
-        ui.onNodeWithText("Library").assertIsDisplayed().performClick()
+        ui.onNodeWithText("Review").assertIsDisplayed().performClick()
         ui.onNodeWithText("Question").performTextInput("Force")
         ui.onNodeWithText("Answer").performTextInput("ma")
         tap("Save card")
@@ -123,9 +123,9 @@ class ReleaseJourneyTest {
         tap("Sign out")
         await("Sign in")
         ui.waitUntil(10000) {
-            ui.onAllNodes(hasText("Library") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            ui.onAllNodes(hasText("Review") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
-        ui.onNodeWithText("Library").assertIsDisplayed().performClick()
+        ui.onNodeWithText("Review").assertIsDisplayed().performClick()
         // The empty state sits below the Saved cards heading, so scroll to it once the
         // cleared deck has loaded, then back up to the Saved sessions row.
         val list = ui.onNode(hasScrollToIndexAction())

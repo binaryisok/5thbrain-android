@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Navigation moved to a bottom bar with Learn, Tutor, Practice, Review
+  and Account, icons and a highlighted selection. A round mic button above
+  the bar opens the tutor and starts a voice question. It is hidden on the
+  Tutor, during a review and on Learn, where it would cover their buttons.
 - Tutor: questions typed while offline wait in the chat marked "Waiting to
   send" and go out in order once the app reconnects, which it retries by
   itself while something is waiting.

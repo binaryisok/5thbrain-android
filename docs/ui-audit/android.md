@@ -50,7 +50,9 @@ came A-26, because a tab switch throws the student out of a review, then
 the Tutor fixes A-12 and A-15, which change existing controls only. A-13
 needs a level source from the recorder and a timer, so it waits. A-25
 came next, because a reopened saved chat showed internal turn markers,
-then A-18 and A-17, the last S3 fixes to existing list screens. A
+then A-18 and A-17, the last S3 fixes to existing list screens. A-01
+followed as the first of the S2 defects that need new structure, because
+every screen sits in the shell. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -69,7 +71,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 
 | ID | Sev | Screen | Defect | Status |
 |---|---|---|---|---|
-| A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB | Open |
+| A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB | Fixed |
 | A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Open |
 | A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them | Open |
 | A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Fixed |
@@ -114,7 +116,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Severity:** S2
 - **Reference:** J0-01; `01-home-today.png`, `02-tutor-chat.png`, `11-assessment-tests-hub.png`, `13-flashcards-review-home.png`
 - **Evidence:** `docs/evidence/signed-in-home.png`, `docs/evidence/tutor-reply.png`
-- **Code:** `Study.kt:22-28`, with the tab row at lines 269-331 of `c673747`. After the Assessment hub change it is `Study.kt:258-320`.
+- **Code:** `Study.kt:22-28`, with the tab row at lines 269-331 of `c673747`. After the Assessment hub change it was lines 258-320. The bottom bar and FAB now live in `StudyShell.kt`.
 - **Expected:** On compact width, a bottom bar with Today, Learn, Tutor,
   Practice and Review, each with a rounded icon and label, a filled pill on
   the selected item, and a global mic FAB. Account sits under settings.
@@ -122,6 +124,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   Assessment, Tutor and Account. The selected underline spans the weighted
   tab width, not the label. There is no mic FAB, and the top bar takes 64 dp
   that the reference gives to content.
+- **Status:** Fixed. `StudyShell` (`StudyShell.kt`) replaces the top tab row with a bottom bar on `surface-2`: Learn, Tutor, Practice (the Assessment hub), Review (the Library and flashcard review) and Account, each with a rounded line icon and a small label in an equal 56 dp slot, and a `primary-container` pill behind the selected icon and label. A 56 dp round mic FAB in `primary` floats 16 dp above the bar at the end edge; it opens Tutor and, signed in, starts recording a voice question once. It is left out on Tutor, whose composer has its own mic, and on signed-in Learn and an open review, whose pinned bottom actions it would cover. Today does not exist yet (A-02), so Account keeps the fifth slot until it can move under settings, and badges wait for due and evaluation counts. `app/src/test/java/dev/fifthbrain/StudyShellTest.kt` checks the order, slot sizes and one-line labels at 320 dp, the pill and label colours in both schemes, the FAB size, position and colour, the voice start and where the FAB hides; the goldens were re-recorded.
 
 ### A-02 · Sign-in lands on Worksheets; there is no Today screen
 

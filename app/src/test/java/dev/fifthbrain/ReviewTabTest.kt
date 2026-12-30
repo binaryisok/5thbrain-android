@@ -61,9 +61,9 @@ class ReviewTabTest {
         for (tab in listOf("Tutor", "Account")) {
             open(tab)
             ui.onNodeWithText("1 / 2").assertDoesNotExist()
-            open("Library")
+            open("Review")
             // Still in the session: same progress, answer still shown, no library list.
-            ui.onNode(hasText("Library") and isSelectable()).assertIsSelected()
+            ui.onNode(hasText("Review") and isSelectable()).assertIsSelected()
             ui.onNodeWithText("1 / 2").assertIsDisplayed()
             ui.onNodeWithText("Reveal answer").assertDoesNotExist()
             ui.onNode(hasText("Good", substring = true) and hasClickAction()).assertIsEnabled()
@@ -78,7 +78,7 @@ class ReviewTabTest {
         waitFor("Start review")
         ui.onNode(hasText("Question") and hasSetTextAction()).performTextInput("Power")
         open("Tutor")
-        open("Library")
+        open("Review")
         ui.onNode(hasText("Question") and hasSetTextAction()).assertTextContains("Power")
         ui.onNodeWithText("Start review").assertIsDisplayed()
     }

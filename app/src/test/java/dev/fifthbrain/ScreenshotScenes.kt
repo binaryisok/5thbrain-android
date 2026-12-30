@@ -3,7 +3,6 @@ package dev.fifthbrain
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.hasClickAction
@@ -147,17 +146,12 @@ internal class ShotScene(val ui: ComposeContentTestRule, val dark: Boolean) : Au
             .save(SavedSession("s2", "\nYou · Define entropy\nA measure of disorder.", day(2)))
     }
 
-    /** Renders [content] in the theme under test, with the top tabs when [page] is set. */
+    /** Renders [content] in the theme under test, in the app shell when [page] is set. */
     fun show(page: Page?, content: @Composable () -> Unit) {
         ui.setContent {
             view = LocalView.current
             StudyTheme(dark) {
-                if (page == null) content()
-                else
-                    Column {
-                        StudyTabs(page, true) {}
-                        content()
-                    }
+                if (page == null) content() else StudyShell(page, true, {}, {}) { content() }
             }
         }
         ui.waitForIdle()
@@ -227,8 +221,8 @@ private fun replying(vararg events: (String) -> Reply) = TutorConnection { quest
 
 /**
  * Every screen the app can show, each in a fixed state. The suite renders each one in the dark and
- * the light scheme. Signed-out screens render the real app root; signed-in screens render under the
- * top tabs because the root cannot be signed in without a network.
+ * the light scheme. Signed-out screens render the real app root; signed-in screens render in the
+ * app shell because the root cannot be signed in without a network.
  */
 internal enum class Screen(val setup: ShotScene.() -> Unit) {
     LibraryEmpty({ show(null) { Study(db) } }),
@@ -238,7 +232,7 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
     }),
     WorksheetsSignedOut({
         show(null) { Study(db) }
-        click("Assessment")
+        click("Practice")
     }),
     TutorSignedOut({
         show(null) { Study(db) }
@@ -317,7 +311,8 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
     Grading({
         seedGrades()
         show(Page.Assessment) { AssessmentHub(AssessmentView.Grading, {}) { Grading(account) } }
-        await("Retry submission")
+        // The bottom bar leaves the third submission and its retry button below the fold.
+        await("Correct method and answer", substring = true)
     }),
     TutorStart({
         show(Page.Tutor) { Tutor(replying(), sessions = db.sessions()) }

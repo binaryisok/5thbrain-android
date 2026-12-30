@@ -1,9 +1,9 @@
 package dev.fifthbrain
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -12,7 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.fifthbrain.theme.Spacing
 import io.ktor.client.*
@@ -21,12 +20,17 @@ import io.ktor.client.plugins.*
 import io.ktor.client.plugins.websocket.*
 import kotlinx.coroutines.*
 
-enum class Page {
-    Library,
-    Learn,
-    Assessment,
-    Tutor,
-    Account,
+/**
+ * The shell destinations in bottom bar order. The bar labels follow the Stitch shell reference:
+ * Practice opens the Assessment hub and Review opens the Library with flashcard review. Today
+ * (audit A-02) does not exist yet, so Account takes the fifth slot until it moves under settings.
+ */
+enum class Page(val label: String, @DrawableRes val icon: Int) {
+    Learn("Learn", R.drawable.menu_book),
+    Tutor("Tutor", R.drawable.mic),
+    Assessment("Practice", R.drawable.edit_note),
+    Library("Review", R.drawable.style),
+    Account("Account", R.drawable.person),
 }
 
 /** The app root. [signedIn] starts the root with an account, for tests. */
@@ -50,6 +54,8 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
     var account by remember { mutableStateOf(signedIn) }
     var assessment by rememberSaveable { mutableStateOf(AssessmentView.Worksheets) }
     var tutorDraft by remember { mutableStateOf("") }
+    // Set by the mic FAB; the Tutor clears it once it has asked to record.
+    var voice by remember { mutableStateOf(false) }
     fun explain(prompt: String) {
         tutorDraft = prompt.take(6000)
         page = Page.Tutor
@@ -57,59 +63,72 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
     var topic by remember { mutableStateOf("") }
     // Keeps the Library's saveable state, such as an open review, while another tab is shown.
     val tabs = rememberSaveableStateHolder()
-    Column(Modifier.safeDrawingPadding()) {
-        StudyTabs(page, !busy) {
-            tutorDraft = ""
-            page = it
-        }
-        val current = account
-        when (page) {
-            Page.Library ->
-                tabs.SaveableStateProvider(Page.Library.name) {
-                    Library(db.cards(), current, ::explain, db.sessions())
-                }
-            Page.Account ->
-                AccountPanel(http, db, current, privacy, busy, { busy = it }) {
-                    account = it
-                    topic = ""
-                    tutorDraft = ""
-                    assessment = AssessmentView.Worksheets
-                    tabs.removeState(Page.Library.name)
-                    if (it != null) page = Page.Assessment
-                }
-            Page.Tutor ->
-                if (current == null)
-                    SignInPrompt("Sign in to ask the tutor and save your chats.") {
-                        page = Page.Account
+    val speak = {
+        tutorDraft = ""
+        voice = account != null
+        page = Page.Tutor
+    }
+    val select = { it: Page ->
+        tutorDraft = ""
+        voice = false
+        page = it
+    }
+    Box(Modifier.safeDrawingPadding()) {
+        StudyShell(page, !busy, select, speak) {
+            val current = account
+            when (page) {
+                Page.Library ->
+                    tabs.SaveableStateProvider(Page.Library.name) {
+                        Library(db.cards(), current, ::explain, db.sessions())
                     }
-                else
-                    Tutor(
-                        remember(current) { TutorSocket().connection(http, current.session) },
-                        tutorDraft,
-                        db.sessions(),
-                    )
-            else ->
-                if (current == null)
-                    SignInPrompt("Sign in to request worksheets and track your topics.") {
-                        page = Page.Account
+                Page.Account ->
+                    AccountPanel(http, db, current, privacy, busy, { busy = it }) {
+                        account = it
+                        topic = ""
+                        tutorDraft = ""
+                        assessment = AssessmentView.Worksheets
+                        tabs.removeState(Page.Library.name)
+                        if (it != null) page = Page.Assessment
                     }
-                else
-                    key(current) {
-                        val rows by
-                            remember { current.cache.observe(current.owner) }
-                                .collectAsStateWithLifecycle(emptyList())
-                        if (page == Page.Learn) {
-                            Learn(rows, topic, { topic = it }, ::explain) { page = Page.Assessment }
-                        } else {
-                            AssessmentHub(assessment, { assessment = it }) {
-                                when (it) {
-                                    AssessmentView.Worksheets ->
-                                        Assessment(current, rows, topic) { topic = it }
-                                    AssessmentView.Grading -> Grading(current)
+                Page.Tutor ->
+                    if (current == null)
+                        SignInPrompt("Sign in to ask the tutor and save your chats.") {
+                            page = Page.Account
+                        }
+                    else
+                        Tutor(
+                            remember(current) { TutorSocket().connection(http, current.session) },
+                            tutorDraft,
+                            db.sessions(),
+                            startVoice = voice,
+                        ) {
+                            voice = false
+                        }
+                else ->
+                    if (current == null)
+                        SignInPrompt("Sign in to request worksheets and track your topics.") {
+                            page = Page.Account
+                        }
+                    else
+                        key(current) {
+                            val rows by
+                                remember { current.cache.observe(current.owner) }
+                                    .collectAsStateWithLifecycle(emptyList())
+                            if (page == Page.Learn) {
+                                Learn(rows, topic, { topic = it }, ::explain) {
+                                    page = Page.Assessment
+                                }
+                            } else {
+                                AssessmentHub(assessment, { assessment = it }) {
+                                    when (it) {
+                                        AssessmentView.Worksheets ->
+                                            Assessment(current, rows, topic) { topic = it }
+                                        AssessmentView.Grading -> Grading(current)
+                                    }
                                 }
                             }
                         }
-                    }
+            }
         }
     }
 }
@@ -261,67 +280,3 @@ internal fun statusColor(status: String?) =
         "failed" -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-
-@Composable
-internal fun StudyTabs(page: Page, enabled: Boolean, select: (Page) -> Unit) {
-
-    val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surfaceContainer, shadowElevation = 3.dp) {
-        BoxWithConstraints {
-            val scaledWidth =
-                maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale
-            val compact = scaledWidth < 380
-            val scroll = scaledWidth < 320
-            Row(
-                Modifier.fillMaxWidth()
-                    .selectableGroup()
-                    .then(
-                        if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier
-                    )
-            ) {
-                Page.entries.forEach { destination ->
-                    val weight =
-                        when (destination) {
-                            Page.Assessment -> 1.8f
-                            Page.Account -> 1.3f
-                            Page.Library -> 1.2f
-                            else -> 1f
-                        }
-                    val selected = destination == page
-                    Tab(
-                        selected = selected,
-                        enabled = enabled,
-                        onClick = { select(destination) },
-                        selectedContentColor = colors.primary,
-                        unselectedContentColor = colors.onSurfaceVariant,
-                        modifier =
-                            if (scroll) Modifier.widthIn(min = Spacing.s12)
-                            else Modifier.weight(weight),
-                    ) {
-                        Box(
-                            Modifier.heightIn(min = Spacing.s12)
-                                .then(
-                                    if (scroll) Modifier.padding(horizontal = Spacing.s3)
-                                    else Modifier.fillMaxWidth()
-                                ),
-                            contentAlignment = androidx.compose.ui.Alignment.Center,
-                        ) {
-                            Text(
-                                destination.name,
-                                style =
-                                    if (compact) MaterialTheme.typography.labelMedium
-                                    else MaterialTheme.typography.labelLarge,
-                            )
-                            if (selected)
-                                HorizontalDivider(
-                                    Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
-                                    thickness = Spacing.s0_5,
-                                    color = colors.primary,
-                                )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

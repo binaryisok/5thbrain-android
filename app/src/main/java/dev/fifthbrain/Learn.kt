@@ -29,6 +29,8 @@ internal fun Learn(
     practice: () -> Unit,
 ) {
     val topics = rows.distinctBy { it.topic }
+    // The pinned practice bar sits where the mic FAB would float.
+    HideVoiceFab()
     Column(Modifier.fillMaxSize().imePadding()) {
         LazyColumn(
             Modifier.weight(1f),
