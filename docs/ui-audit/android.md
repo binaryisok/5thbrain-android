@@ -42,7 +42,10 @@ that need frames the active tutor socket does not have were split out as
 A-37 and A-36. The S2 defects still open after that (A-01, A-02, A-03,
 A-10, A-34) each need a new screen, route or renderer rather than a fix to
 an existing one, so A-16 came next as the last S2 fix to existing screens,
-followed by the S3 account-flow defects A-31 and A-33. A
+followed by the S3 account-flow defects A-31 and A-33. Then came the S3
+fixes to existing screens that `docs/plan.md` still listed as unthemed:
+A-05 first, because the Assessment switch hides which view is open and
+loses it on a tab change, then A-06 in the same header and A-14. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -65,8 +68,8 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Open |
 | A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them | Open |
 | A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Fixed |
-| A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Open |
-| A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Open |
+| A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Fixed |
+| A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Fixed |
 | A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Fixed |
 | A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes | Fixed |
 | A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Fixed |
@@ -74,7 +77,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Open |
 | A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Open |
 | A-13 | S3 | Tutor | Recording shows no level, timer or limit | Open |
-| A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Open |
+| A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Fixed |
 | A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Open |
 | A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Fixed |
 | A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Open |
@@ -106,7 +109,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Severity:** S2
 - **Reference:** J0-01; `01-home-today.png`, `02-tutor-chat.png`, `11-assessment-tests-hub.png`, `13-flashcards-review-home.png`
 - **Evidence:** `docs/evidence/signed-in-home.png`, `docs/evidence/tutor-reply.png`
-- **Code:** `Study.kt:22-28`, `Study.kt:269-331`
+- **Code:** `Study.kt:22-28`, with the tab row at lines 269-331 of `c673747`. After the Assessment hub change it is `Study.kt:258-320`.
 - **Expected:** On compact width, a bottom bar with Today, Learn, Tutor,
   Practice and Review, each with a rounded icon and label, a filled pill on
   the selected item, and a global mic FAB. Account sits under settings.
@@ -169,6 +172,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   cannot tell which view is open. `grading` is a plain `remember` inside
   the Assessment branch, so switching to another tab and back always returns
   to Worksheets.
+- **Status:** Fixed. `AssessmentHub` (`AssessmentHub.kt`) puts Worksheets and Answer grading in a secondary tab row on the page background: 48 dp tabs, the selected one in `primary` with a 2 dp `primary` underline across it, the other in `text-2`, over a 1 dp `border` divider. The open view is `rememberSaveable` state in `Study`, so it survives leaving the Assessment tab and resets to Worksheets on sign-in or sign-out. `app/src/test/java/dev/fifthbrain/AssessmentHubTest.kt` checks the selected states, the underline pixels under the selected tab only, and that Answer grading is still open after visiting Library.
 
 ### A-06 · Repeated name in the Assessment header
 
@@ -180,6 +184,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Actual:** The tab says Assessment, the switch says Worksheets, and the
   page heading says Worksheets again. The three rows push the form down by
   about 150 dp.
+- **Status:** Fixed. The hub shows one "Assessment" heading in `titleLarge`, like the Library and Learn titles, then the secondary tabs. Worksheets and Answer grading no longer draw their own `headlineMedium` headings, so each name appears once and the form starts under the tabs. `app/src/test/java/dev/fifthbrain/AssessmentHubTest.kt` checks the single heading, that "Worksheets" and "Answer grading" each appear once, and that the form follows the tabs.
 
 ## Tutor
 
@@ -285,6 +290,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   full-width 48 dp Sign in button.
 - **Actual:** A default `Button("Sign in to chat")` with a raw `20.dp`
   padding and no explanation.
+- **Status:** Fixed. The signed-out Tutor uses `SignInPrompt` (`AssessmentHub.kt`), the card Learn and Worksheets already showed: a level 1 StudyCard in the 20 dp gutter with "Sign in to ask the tutor and save your chats." and a full-width 48 dp Sign in button in the `md` shape that opens Account. Learn and Worksheets now call the same composable. `app/src/test/java/dev/fifthbrain/AssessmentHubTest.kt` checks the text, the button bounds and height, the card fill and border pixels, and that the button opens Account.
 
 ### A-15 · Dark mode detected by colour comparison
 

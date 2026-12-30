@@ -71,7 +71,6 @@ fun Grading(account: StudyAccount) {
         contentPadding = PaddingValues(Spacing.s5),
         verticalArrangement = Arrangement.spacedBy(Spacing.s4),
     ) {
-        item { Text("Answer grading", style = MaterialTheme.typography.headlineMedium) }
         item {
             StudyCard {
                 val length = scriptLength(script)

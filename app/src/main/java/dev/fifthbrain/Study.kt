@@ -7,6 +7,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,8 +28,9 @@ enum class Page {
     Account,
 }
 
+/** The app root. [signedIn] starts the root with an account, for tests. */
 @Composable
-fun Study(db: StudyDatabase) {
+fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
     val http = remember {
         HttpClient(OkHttp) {
             followRedirects = false
@@ -44,7 +46,8 @@ fun Study(db: StudyDatabase) {
         mutableStateOf(if (privacy.pending != null) Page.Account else Page.Library)
     }
     var busy by remember { mutableStateOf(false) }
-    var account by remember { mutableStateOf<StudyAccount?>(null) }
+    var account by remember { mutableStateOf(signedIn) }
+    var assessment by rememberSaveable { mutableStateOf(AssessmentView.Worksheets) }
     var tutorDraft by remember { mutableStateOf("") }
     fun explain(prompt: String) {
         tutorDraft = prompt.take(6000)
@@ -64,12 +67,13 @@ fun Study(db: StudyDatabase) {
                     account = it
                     topic = ""
                     tutorDraft = ""
+                    assessment = AssessmentView.Worksheets
                     if (it != null) page = Page.Assessment
                 }
             Page.Tutor ->
                 if (current == null)
-                    Button({ page = Page.Account }, Modifier.padding(20.dp)) {
-                        Text("Sign in to chat")
+                    SignInPrompt("Sign in to ask the tutor and save your chats.") {
+                        page = Page.Account
                     }
                 else
                     Tutor(
@@ -78,23 +82,11 @@ fun Study(db: StudyDatabase) {
                         db.sessions(),
                     )
             else ->
-                if (current == null) {
-                    Column(Modifier.padding(Spacing.s5)) {
-                        StudyCard {
-                            Text(
-                                "Sign in to request worksheets and track your topics.",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            Button(
-                                { page = Page.Account },
-                                Modifier.fillMaxWidth().heightIn(min = Spacing.s12),
-                                shape = MaterialTheme.shapes.medium,
-                            ) {
-                                Text("Sign in")
-                            }
-                        }
+                if (current == null)
+                    SignInPrompt("Sign in to request worksheets and track your topics.") {
+                        page = Page.Account
                     }
-                } else
+                else
                     key(current) {
                         val rows by
                             remember { current.cache.observe(current.owner) }
@@ -102,14 +94,12 @@ fun Study(db: StudyDatabase) {
                         if (page == Page.Learn) {
                             Learn(rows, topic, { topic = it }, ::explain) { page = Page.Assessment }
                         } else {
-                            var grading by remember { mutableStateOf(false) }
-                            Column {
-                                Row {
-                                    TextButton({ grading = false }) { Text("Worksheets") }
-                                    TextButton({ grading = true }) { Text("Answer grading") }
+                            AssessmentHub(assessment, { assessment = it }) {
+                                when (it) {
+                                    AssessmentView.Worksheets ->
+                                        Assessment(current, rows, topic) { topic = it }
+                                    AssessmentView.Grading -> Grading(current)
                                 }
-                                if (grading) Grading(current)
-                                else Assessment(current, rows, topic) { topic = it }
                             }
                         }
                     }
@@ -168,7 +158,6 @@ internal fun Assessment(
         contentPadding = PaddingValues(Spacing.s5),
         verticalArrangement = Arrangement.spacedBy(Spacing.s4),
     ) {
-        item { Text("Worksheets", style = MaterialTheme.typography.headlineMedium) }
         item {
             StudyCard {
                 val qty = count.toIntOrNull()

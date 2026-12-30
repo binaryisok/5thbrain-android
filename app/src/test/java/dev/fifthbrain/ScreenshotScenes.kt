@@ -299,11 +299,19 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
         await("All sessions")
     }),
     Learn({ show(Page.Learn) { Learn(worksheets, "", {}, {}) {} } }),
-    Worksheets({ show(Page.Assessment) { Assessment(account, worksheets, "") {} } }),
-    WorksheetsEmpty({ show(Page.Assessment) { Assessment(account, emptyList(), "") {} } }),
+    Worksheets({
+        show(Page.Assessment) {
+            AssessmentHub(AssessmentView.Worksheets, {}) { Assessment(account, worksheets, "") {} }
+        }
+    }),
+    WorksheetsEmpty({
+        show(Page.Assessment) {
+            AssessmentHub(AssessmentView.Worksheets, {}) { Assessment(account, emptyList(), "") {} }
+        }
+    }),
     Grading({
         seedGrades()
-        show(Page.Assessment) { Grading(account) }
+        show(Page.Assessment) { AssessmentHub(AssessmentView.Grading, {}) { Grading(account) } }
         await("Retry submission")
     }),
     TutorStart({

@@ -125,7 +125,6 @@ class GradingThemeTest {
     @Test
     fun formSitsOnACardWithFullWidthFieldAndPrimaryButton() {
         render()
-        assertEquals(26.sp, style("Answer grading").fontSize)
         assertEquals(18.sp, style("Submit an answer").fontSize)
         assertFullWidthOnCard("Question and worked answer")
         assertFullWidthOnCard("Submit for grading")

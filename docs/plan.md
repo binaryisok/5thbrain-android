@@ -388,9 +388,9 @@ the website_backend platform smoke test, which was not run here.
 
 ### Remaining
 
-- Not themed yet, using their earlier layouts with only the inherited
-  Material colours, type and shapes: the Worksheets and Answer grading switch
-  (plain text buttons) and the Tutor "Sign in to chat" button. Lesson detail
+- The Worksheets and Answer grading switch is a secondary tab row under one
+  Assessment title (A-05, A-06), and the signed-out Tutor uses the same
+  sign-in card as Learn and Worksheets (A-14). Lesson detail
   and question detail screens do not exist in the app. Subject chips are not
   used anywhere.
 - Light mode token assertions exist only for signed-in Account. Every
@@ -433,8 +433,10 @@ the website_backend platform smoke test, which was not run here.
   A-16 (StudyCard off the Card spec) is fixed and covered by
   `StudyCardTest`. A-31 (sign-in keyboards, autofill, password reveal and
   IME Done) and A-33 (scheduled-deletion notice layout) are fixed and
-  covered by `AccountInputTest`. These three are client-only and change no
+  covered by `AccountInputTest`. A-05 (Assessment switch without a selected
+  state), A-06 (repeated Assessment header) and A-14 (bare signed-out Tutor
+  button) are fixed and covered by `AssessmentHubTest`. These six are client-only and change no
   request, so they cannot affect the website_backend platform smoke test,
   which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  21 stay open, and the test checks that each fixed entry names its test.
+  18 stay open, and the test checks that each fixed entry names its test.

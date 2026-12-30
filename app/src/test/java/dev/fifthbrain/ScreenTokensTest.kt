@@ -124,7 +124,6 @@ class ScreenTokensTest {
             var topic by remember { mutableStateOf("Motion") }
             Assessment(account, emptyList(), topic) { topic = it }
         }
-        assertType("Worksheets", 26.sp, 34.sp)
         assertType("Create a practice set", 18.sp, 26.sp)
         val submit = ui.onNodeWithText("Request worksheet")
         val button = submit.fetchSemanticsNode().boundsInRoot
