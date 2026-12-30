@@ -308,7 +308,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     val scroll = rememberScrollState()
 
     val colors = MaterialTheme.colorScheme
-    val dark = colors.background == DarkColors.bg
+    val dark = LocalStudyDark.current
     val border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null
     val ready = !busy && !saving && media == null && !recording && !disconnected
     fun ask(text: String) {
@@ -369,7 +369,8 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                     color = colors.onSurfaceVariant,
                 )
                 OutlinedButton(
-                    shape = Shape.full,
+                    modifier = Modifier.heightIn(min = Spacing.s12),
+                    shape = Shape.md,
                     enabled = !saving && !saved,
                     onClick = {
                         val row = SavedSession(localId, transcript, System.currentTimeMillis())
@@ -391,6 +392,8 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
             }
             playback?.let { bytes ->
                 OutlinedButton(
+                    modifier = Modifier.heightIn(min = Spacing.s12),
+                    shape = Shape.md,
                     enabled = media == null,
                     onClick = {
                         media =

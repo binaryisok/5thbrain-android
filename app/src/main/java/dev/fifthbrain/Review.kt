@@ -186,7 +186,7 @@ private fun ColumnScope.ReviewCard(
     clock: () -> Long,
     graded: () -> Unit,
 ) {
-    var revealed by remember { mutableStateOf(false) }
+    var revealed by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

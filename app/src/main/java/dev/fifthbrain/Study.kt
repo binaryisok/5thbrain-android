@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,6 +55,8 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
         page = Page.Tutor
     }
     var topic by remember { mutableStateOf("") }
+    // Keeps the Library's saveable state, such as an open review, while another tab is shown.
+    val tabs = rememberSaveableStateHolder()
     Column(Modifier.safeDrawingPadding()) {
         StudyTabs(page, !busy) {
             tutorDraft = ""
@@ -61,13 +64,17 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
         }
         val current = account
         when (page) {
-            Page.Library -> Library(db.cards(), current, ::explain, db.sessions())
+            Page.Library ->
+                tabs.SaveableStateProvider(Page.Library.name) {
+                    Library(db.cards(), current, ::explain, db.sessions())
+                }
             Page.Account ->
                 AccountPanel(http, db, current, privacy, busy, { busy = it }) {
                     account = it
                     topic = ""
                     tutorDraft = ""
                     assessment = AssessmentView.Worksheets
+                    tabs.removeState(Page.Library.name)
                     if (it != null) page = Page.Assessment
                 }
             Page.Tutor ->

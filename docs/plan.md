@@ -461,8 +461,11 @@ affect the website_backend platform smoke test, which was not run here.
   IME Done) and A-33 (scheduled-deletion notice layout) are fixed and
   covered by `AccountInputTest`. A-05 (Assessment switch without a selected
   state), A-06 (repeated Assessment header) and A-14 (bare signed-out Tutor
-  button) are fixed and covered by `AssessmentHubTest`. These six are client-only and change no
+  button) are fixed and covered by `AssessmentHubTest`. A-26 (a tab switch
+  discards an open review) is fixed and covered by `ReviewTabTest`, and
+  A-12 (pill Save session and Play reply) and A-15 (dark mode detected by
+  colour) by `TutorAppearanceTest`. These nine are client-only and change no
   request, so they cannot affect the website_backend platform smoke test,
   which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
   blocked (see Gates and risks). The other
-  18 stay open, and the test checks that each fixed entry names its test.
+  13 stay open, and the test checks that each fixed entry names its test.

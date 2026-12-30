@@ -45,7 +45,10 @@ an existing one, so A-16 came next as the last S2 fix to existing screens,
 followed by the S3 account-flow defects A-31 and A-33. Then came the S3
 fixes to existing screens that `docs/plan.md` still listed as unthemed:
 A-05 first, because the Assessment switch hides which view is open and
-loses it on a tab change, then A-06 in the same header and A-14. A
+loses it on a tab change, then A-06 in the same header and A-14. Next
+came A-26, because a tab switch throws the student out of a review, then
+the Tutor fixes A-12 and A-15, which change existing controls only. A-13
+needs a level source from the recorder and a timer, so it waits. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -75,10 +78,10 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Fixed |
 | A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row | Open |
 | A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Open |
-| A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Open |
+| A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Fixed |
 | A-13 | S3 | Tutor | Recording shows no level, timer or limit | Open |
 | A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Fixed |
-| A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Open |
+| A-15 | S3 | Tutor | Dark mode is detected by comparing the background colour | Fixed |
 | A-16 | S2 | All cards | StudyCard uses surface-2, a 14 dp radius and no border; spec card is surface, 10 dp, 1 px border | Fixed |
 | A-17 | S3 | All lists | 20 dp gutter and 16 dp card gap instead of 16 dp and 12 dp | Open |
 | A-18 | S3 | Library, sessions, review | Loading uses spinners, not skeletons | Open |
@@ -89,7 +92,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-23 | S2 | Review home (J7-01) | No due count before starting; "All caught up" has no next due time | Fixed |
 | A-24 | S3 | Review session | Save failure text is not in the error colour | Fixed |
 | A-25 | S3 | Library, saved sessions | Saved sessions is a bare text link; transcripts show raw "You ·" markers | Open |
-| A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Open |
+| A-26 | S3 | Review session | Leaving the Library tab mid-review discards the review | Fixed |
 | A-27 | S2 | Answer grading | Screen is unthemed and errors are not marked as errors | Fixed |
 | A-28 | S2 | Account, registration | Register button and age checkbox render below the privacy card | Fixed |
 | A-29 | S1 | Account, registration | Age checkbox label is not part of the toggle | Fixed |
@@ -267,6 +270,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   the answer action row.
 - **Actual:** Save session sets `Shape.full`, and Play reply uses the
   Material default pill shape. Pills are reserved for chips.
+- **Status:** Fixed. Save session and Play reply are outlined buttons in the `md` (10 dp) shape with a 48 dp minimum height, so the pill shape is left to the follow-up chips. They stay below the answer rather than moving into an answer action row, which waits for A-10. `app/src/test/java/dev/fifthbrain/TutorAppearanceTest.kt` checks both heights and samples the top border 12 dp in from the left edge, where an `md` corner is already straight and a pill would still be curving. The TutorAnswer goldens were re-recorded.
 
 ### A-13 · Recording state has no feedback
 
@@ -302,6 +306,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Actual:** `dark` is `colors.background == DarkColors.bg`. Any change
   to the dark background token, or a high-contrast scheme, silently
   switches the Tutor to light-mode shadows with no borders.
+- **Status:** Fixed. `StudyTheme` provides `LocalStudyDark` (`theme/StudyTheme.kt`), and the Tutor reads it for the card borders, shadows, starter dot colours and placeholder colour instead of comparing `background` with `DarkColors.bg`. Other extended tokens are not moved into a CompositionLocal here. `app/src/test/java/dev/fifthbrain/TutorAppearanceTest.kt` renders the Tutor in a dark theme whose scheme has another background and checks the answer card still draws its `border` column, then a light theme on the dark background colour and checks it draws none.
 
 ## Cards, spacing and theme
 
@@ -452,6 +457,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   leaves composition when another tab is selected. Without a
   `SaveableStateHolder`, the state is dropped and the student returns to the
   library list. Graded cards are kept; only the session view is lost.
+- **Status:** Fixed. The session survives a tab switch. `Study` keeps the Library's saveable state in a `SaveableStateHolder` while another tab is shown, so the open review, its reviewed count, the new-card draft and the saved-sessions view come back on return, and the revealed state of the current card is now saveable too. Signing in or out drops that state, as it resets the Assessment view. The shell stays visible during review. `app/src/test/java/dev/fifthbrain/ReviewTabTest.kt` grades one card, reveals the next, visits Tutor and Account and checks the progress, the revealed answer and the absent library list on return, and that a draft question survives a tab switch. The sign-in and sign-out reset is not covered by a test.
 
 ## Answer grading
 
