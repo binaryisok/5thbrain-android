@@ -108,9 +108,9 @@ tasks.withType(Test).configureEach {
     testLogging.exceptionFormat = 'full'
 }
 
-// Screenshot goldens: ScreenshotTest compares against src/test/screenshots and writes drift
+// Screenshot goldens: ScreenshotTest compares against docs/screenshots/android and writes drift
 // images under build/outputs/screenshots. -PrecordScreenshots rewrites the goldens instead.
-def goldens = file('src/test/screenshots')
+def goldens = rootProject.file('docs/screenshots/android')
 def recordScreenshots = providers.gradleProperty('recordScreenshots').isPresent()
 tasks.withType(Test).configureEach {
     inputs.dir(goldens).withPropertyName('screenshotGoldens').withPathSensitivity(PathSensitivity.RELATIVE)

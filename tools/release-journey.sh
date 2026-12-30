@@ -26,8 +26,9 @@ rm -f "$result"
 # Debug builds against the stack capture every screen in both schemes; pull them and name them.
 if [[ "$mode" == stack && "$variant" == debug ]]; then
     out=docs/screenshots
-    rm -rf "$out"
+    # Replace only the journey's own files; docs/screenshots/android holds the JVM goldens.
     mkdir -p "$out"
+    rm -f "$out"/*.png "$out/README.md"
     for name in $(adb exec-out run-as dev.fifthbrain ls files/screens); do
         adb exec-out run-as dev.fifthbrain cat "files/screens/$name" > "$out/$name"
         test -s "$out/$name"

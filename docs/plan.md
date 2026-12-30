@@ -460,10 +460,16 @@ affect the website_backend platform smoke test, which was not run here.
   order, headings, type and text colours, card fill, border, gutter and
   divider pixels, the error-outlined danger card and button, 48 dp row
   targets, the busy state and the light-scheme card colours.
-- Screenshot suite: `ScreenshotTest` renders 22 screen states in the dark
-  and light schemes (44 goldens, 400 × 800 px at mdpi, Robolectric native
+- Screenshot suite: `ScreenshotTest` renders 25 screen states in the dark
+  and light schemes (50 goldens, 400 × 800 px at mdpi, Robolectric native
   graphics, en-US, UTC, fixed clock) and compares them with PNGs in
-  `app/src/test/screenshots`. The states are: signed-out Library, Learn,
+  `docs/screenshots/android` (moved from `app/src/test/screenshots`; its
+  README, written by `tools/goldens.py`, names each screen, theme and
+  recording commit). The fixed clock is Monday, 5 January 2026, so the
+  Today goldens show that date; the app root defaults to the device clock
+  and `TodayTest` checks that `Study(db)` without an injected clock shows
+  the device's date, while an injected clock fixes date and greeting. The
+  states are: signed-out Library, Learn,
   Worksheets, Tutor, Account and registration through the real app root;
   and, in the app shell, signed-in Library, review prompt, answer and
   completion, saved sessions empty, list and transcript, Learn, Worksheets

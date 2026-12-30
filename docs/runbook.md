@@ -19,7 +19,8 @@ The Docker image serves only a private debug build.
 
 The unit tests include `ScreenshotTest`, which renders every screen in the
 dark and light schemes and compares each render with a golden PNG in
-`app/src/test/screenshots`. On drift, the actual, expected and diff images
+`docs/screenshots/android`, whose README names each screen, theme and the
+commit that recorded it. On drift, the actual, expected and diff images
 are written to `app/build/outputs/screenshots/testDebugUnitTest/`, and CI
 uploads them as the **screenshot-diffs** artifact. After an intended visual
 change, re-record the goldens, review the PNG diff and commit them:
@@ -27,6 +28,10 @@ change, re-record the goldens, review the PNG diff and commit them:
 ```sh
 ./gradlew :app:testDebugUnitTest -PrecordScreenshots --tests 'dev.fifthbrain.ScreenshotTest'
 ```
+
+Once the re-recorded PNGs are committed, regenerate that README with
+`python3 tools/goldens.py docs/screenshots/android`; `tools/test_goldens.py`
+fails when the folder, the `Screen` list or the README drift apart.
 
 ## Signing
 
@@ -81,7 +86,7 @@ The journey walks every bottom bar destination signed out (including the
 mic FAB), registration, sign-in, Today, Learn, both Practice views, the
 Tutor, the Library, card review, saved sessions and Account. On each screen
 it captures the dark scheme, flips the app to light in place and captures
-again. The script replaces `docs/screenshots/` with those PNGs
+again. The script replaces the PNGs at the top of `docs/screenshots/` with those
 (`<screen>_<dark|light>.png`) and runs `tools/screenshots.py`, which fails
 on a missing or unknown capture and writes a README naming each screen,
 theme and the commit the APK was built from. CI publishes the folder as the
@@ -91,7 +96,7 @@ theme and the commit the APK was built from. CI publishes the folder as the
 ```sh
 gh workflow run live.yml --ref main
 gh run watch "$(gh run list --workflow live.yml -L 1 --json databaseId -q '.[0].databaseId')"
-rm -rf docs/screenshots && gh run download <run-id> -n live-journey -D docs/screenshots
+rm -f docs/screenshots/*.png docs/screenshots/README.md && gh run download <run-id> -n live-journey -D docs/screenshots
 python3 -B -m unittest tools.test_screenshots
 ```
 

@@ -39,5 +39,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: live-journey
-          path: docs/screenshots/
+          path: |
+            docs/screenshots/*.png
+            docs/screenshots/README.md
           if-no-files-found: error

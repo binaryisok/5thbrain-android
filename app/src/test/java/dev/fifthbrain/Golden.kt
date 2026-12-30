@@ -37,11 +37,11 @@ internal class Pixels(val width: Int, val height: Int, val argb: IntArray) {
 /**
  * Golden PNG comparison for the screenshot suite.
  *
- * Goldens live in `app/src/test/screenshots`. A run without a golden fails, so a new screen cannot
- * land unchecked. Record or refresh goldens with `./gradlew :app:testDebugUnitTest
- * -PrecordScreenshots --tests 'dev.fifthbrain.ScreenshotTest'`. A failing comparison writes the
- * actual image, the expected image and a diff (changed pixels in red) to
- * `app/build/outputs/screenshots/<test task>/`.
+ * Goldens live in `docs/screenshots/android`, indexed by the README that `tools/goldens.py` writes.
+ * A run without a golden fails, so a new screen cannot land unchecked. Record or refresh goldens
+ * with `./gradlew :app:testDebugUnitTest -PrecordScreenshots --tests
+ * 'dev.fifthbrain.ScreenshotTest'`. A failing comparison writes the actual image, the expected
+ * image and a diff (changed pixels in red) to `app/build/outputs/screenshots/<test task>/`.
  */
 internal object Golden {
     /** Channel difference (0 to 255) below which two pixels count as equal. */
@@ -53,7 +53,7 @@ internal object Golden {
      */
     const val MAX_CHANGED_FRACTION = 0.0002
 
-    val goldens = File(System.getProperty("screenshots.golden") ?: "src/test/screenshots")
+    val goldens = File(System.getProperty("screenshots.golden") ?: "../docs/screenshots/android")
     val outputs = File(System.getProperty("screenshots.out") ?: "build/outputs/screenshots")
     val recording = System.getProperty("screenshots.record") == "true"
 

@@ -7,8 +7,11 @@ import androidx.test.core.app.ApplicationProvider
 import dev.fifthbrain.theme.StudyTheme
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -118,6 +121,38 @@ class TodayTest {
         waitFor("Reveal answer")
         tab("Review").assertIsSelected()
         ui.onNodeWithText("Force").assertIsDisplayed()
+    }
+
+    /**
+     * MainActivity renders `Study(db)` without a clock, so Today must read the device clock rather
+     * than a fixed date such as the screenshot scenes' Monday, 5 January.
+     */
+    @Test
+    fun appRootWithoutAnInjectedClockShowsTheDeviceDate() {
+        fun deviceDate() =
+            DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US)
+                .format(
+                    Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault())
+                )
+        val before = deviceDate()
+        ui.setContent { StudyTheme { Study(db) } }
+        waitFor("Today’s plan")
+        val shown =
+            listOf(before, deviceDate()).distinct().filter {
+                ui.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty()
+            }
+        assertEquals("Today shows the device date ($before)", 1, shown.size)
+        if (shown.single() != "Monday, 5 January")
+            ui.onNodeWithText("Monday, 5 January").assertDoesNotExist()
+    }
+
+    @Test
+    fun anInjectedClockFixesTheDateAndTheGreeting() {
+        val evening = LocalDateTime.of(2027, 3, 1, 19, 0).atZone(ZoneId.systemDefault()).toInstant()
+        render(now = evening.toEpochMilli())
+        waitFor("Today’s plan")
+        ui.onNodeWithText("Monday, 1 March").assertIsDisplayed()
+        ui.onNode(isHeading() and hasText("Good evening")).assertIsDisplayed()
     }
 
     @Test
