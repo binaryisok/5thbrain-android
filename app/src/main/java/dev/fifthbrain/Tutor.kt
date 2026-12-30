@@ -139,15 +139,22 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     // The last question sent, so a failed turn can be sent again.
     var last by remember(connection) { mutableStateOf<Pair<Question, String>?>(null) }
     var canRetry by remember { mutableStateOf(false) }
+    // Questions typed while disconnected; see TutorOutbox.
+    val outbox = remember(connection) { TutorOutbox() }
+    var offline by remember(connection) { mutableStateOf(false) }
+    var attempts by remember(connection) { mutableIntStateOf(0) }
+    // After a failed turn the queue waits for the student instead of sending into the same error.
+    var held by remember(connection) { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
     var media by remember { mutableStateOf<Job?>(null) }
     val audio = remember { ByteArrayOutputStream() }
     var opus by remember { mutableStateOf(false) }
     var playback by remember { mutableStateOf<ByteArray?>(null) }
     val scope = rememberCoroutineScope()
-    fun submit(q: Question, label: String) {
+    fun submit(q: Question, label: String, queued: Boolean = false) {
         // A waiting receiver can deliver Done inline during trySend.
         val previous = transcript
+        if (!queued) held = false
         busy = true
         message = ""
         reference = ""
@@ -157,7 +164,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         audio.reset()
         opus = false
         playback = null
-        draft = ""
+        if (!queued) draft = ""
         val wasComplete = complete
         complete = false
         val lastBefore = last
@@ -168,8 +175,11 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
             turns.removeAt(turns.lastIndex)
             transcript = previous
             busy = false
-            message = "Couldn’t queue the question. Try again."
-            if (q is TextTurn) draft = q.text
+            if (queued) outbox.putBack(q as TextTurn)
+            else {
+                message = "Couldn’t queue the question. Try again."
+                if (q is TextTurn) draft = q.text
+            }
         } else {
             saved = false
         }
@@ -223,6 +233,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         disconnected = false
         try {
             connection.stream(questions) { reply ->
+                attempts = 0
                 when (reply) {
                     is Delta -> preview += reply.data
                     is FinalText -> preview = reply.text
@@ -250,6 +261,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                         transcript += preview
                         preview = ""
                         busy = false
+                        held = true
                         message = failedTurn.message
                         canRetry = last != null
                     }
@@ -257,6 +269,7 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                         val problem = reply.problem()
                         val turn = last?.takeIf { busy }
                         busy = false
+                        held = true
                         message = problem.message
                         reference = problem.reference
                         canRetry = problem.retry && turn != null
@@ -271,11 +284,26 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            message = connectionProblem(e, busy)
+            offline = isOffline(e)
+            message = connectionProblem(e, busy || !outbox.isEmpty())
             reference = ""
             canRetry = false
         }
         disconnected = true
+    }
+    // While offline with something to send, reconnect on a backoff instead of waiting for a tap.
+    val waiting = busy || !outbox.isEmpty()
+    LaunchedEffect(connection, disconnected, offline, waiting) {
+        if (disconnected && offline && waiting) {
+            delay(reconnectDelayMs(attempts))
+            attempts++
+            retry++
+        }
+    }
+    // Hands queued questions to the connection one at a time, oldest first.
+    val free = !disconnected && !busy && !held && !saving && media == null && !recording
+    LaunchedEffect(connection, free, outbox.size) {
+        if (free) outbox.next()?.let { submit(it, it.text, queued = true) }
     }
     val scroll = rememberScrollState()
 
@@ -283,7 +311,15 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
     val dark = colors.background == DarkColors.bg
     val border = if (dark) BorderStroke(1.dp, colors.outlineVariant) else null
     val ready = !busy && !saving && media == null && !recording && !disconnected
-    fun ask(text: String) = submit(TextTurn(text, UUID.randomUUID().toString()), text)
+    fun ask(text: String) {
+        val turn = TextTurn(text, UUID.randomUUID().toString())
+        if (!disconnected && outbox.isEmpty()) return submit(turn, text)
+        if (outbox.add(turn)) {
+            draft = ""
+            held = false
+            if (disconnected && offline) message = OFFLINE_WAITING
+        } else message = "You can queue up to ${outbox.limit} questions while offline."
+    }
     LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
     Column(
         Modifier.fillMaxSize().imePadding().padding(Spacing.s4),
@@ -375,6 +411,27 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                 }
             }
 
+            outbox.turns.forEach { turn ->
+                Column(
+                    Modifier.align(Alignment.End).fillMaxWidth(0.8f).testTag("tutor-queued"),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Surface(
+                        shape = Shape.lg,
+                        color = colors.surfaceContainer,
+                        contentColor = colors.onSurface,
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Text(turn.text, Modifier.padding(Spacing.s3))
+                    }
+                    Text(
+                        "Waiting to send",
+                        Modifier.padding(top = Spacing.s1),
+                        style = StudyType.caption,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
             if (busy) LinearProgressIndicator()
             if (message.isNotBlank())
                 TutorProblem(message, reference, if (canRetry && ready) ::retryTurn else null)
@@ -405,7 +462,13 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                     )
                 }
                 when {
-                    disconnected -> TextButton({ retry++ }) { Text("Reconnect") }
+                    disconnected && draft.isEmpty() ->
+                        TextButton({
+                            attempts = 0
+                            retry++
+                        }) {
+                            Text("Reconnect")
+                        }
                     recording ->
                         Button(
                             { recording = false },
@@ -431,13 +494,15 @@ fun Tutor(connection: TutorConnection, initial: String = "", sessions: SavedSess
                         }
                     else ->
                         Button(
-                            enabled = !busy && !saving && media == null && draft.isNotBlank(),
+                            enabled =
+                                (disconnected || !busy) &&
+                                    !saving &&
+                                    media == null &&
+                                    draft.isNotBlank(),
                             shape = Shape.md,
                             modifier = Modifier.heightIn(min = Spacing.s12),
                             contentPadding = PaddingValues(horizontal = Spacing.s4),
-                            onClick = {
-                                submit(TextTurn(draft, UUID.randomUUID().toString()), draft)
-                            },
+                            onClick = { ask(draft) },
                         ) {
                             Text("Send")
                         }

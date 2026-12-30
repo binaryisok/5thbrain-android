@@ -63,15 +63,21 @@ internal fun TutorError.problem(): TurnProblem {
 
 internal val failedTurn = TurnProblem("The tutor stopped before finishing this answer.", true)
 
+internal const val OFFLINE_WAITING =
+    "You’re offline. Your question will be sent when you reconnect."
+
+/** True when the socket failed because the device has no route to the server. */
+internal fun isOffline(e: Throwable): Boolean =
+    generateSequence(e) { it.cause }
+        .take(8)
+        .any {
+            it is UnknownHostException || it is ConnectException || it is NoRouteToHostException
+        }
+
 internal fun connectionProblem(e: Throwable, waiting: Boolean): String {
-    val offline =
-        generateSequence(e) { it.cause }
-            .take(8)
-            .any {
-                it is UnknownHostException || it is ConnectException || it is NoRouteToHostException
-            }
+    val offline = isOffline(e)
     return when {
-        offline && waiting -> "You’re offline. Your question will be sent when you reconnect."
+        offline && waiting -> OFFLINE_WAITING
         offline -> "You’re offline. Check your connection, then tap Reconnect."
         else -> "Connection lost. Reconnect or sign in again."
     }

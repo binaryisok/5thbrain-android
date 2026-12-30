@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Tutor: questions typed while offline wait in the chat marked "Waiting to
+  send" and go out in order once the app reconnects, which it retries by
+  itself while something is waiting.
 - Cards on Worksheets, Answer grading, saved sessions and the review
   summary now use the outlined card style of the other screens.
 - Sign-in: the email field opens the email keyboard, the password has a

@@ -224,6 +224,32 @@ Filling these tables from list responses, pruning deleted rows and offline
 reads in the UI are open. The change is client-only, so it does not affect
 the website_backend platform smoke test, which was not run here.
 
+## Offline tutor queue
+
+Text questions sent while the tutor socket is down wait in a `TutorOutbox`
+(`TutorOutbox.kt`) and show in the thread as outlined bubbles marked
+"Waiting to send". While disconnected, Send queues the draft and Reconnect
+shows when the composer is empty. Once connected, the queue hands one
+question at a time, oldest first, to the existing socket, and the next one
+only after the previous turn ends. It shares the socket's pending-turn
+resend and duplicate suppression. When the connection failed because the
+device is offline (unknown host, refused connection, no route), the screen
+reconnects by itself on a 2, 4, 8 and 16 s backoff capped at 30 s, but only
+while a question is waiting. Other connection failures wait for Reconnect.
+After a failed turn or an error frame, the rest of the queue waits until the
+student sends or taps Try again, so a usage limit does not take every queued
+question with it. The queue holds 10 questions. It lives in memory only,
+because tutor text reaches the database only when a session is saved, so
+queued questions are lost when the process dies or the user signs out.
+Voice turns are not queued. `TutorOutboxTest` covers order, blank and limit
+rejection, id deduplication, put-back and the backoff. `TutorOfflineTest`
+(Robolectric) covers queueing offline, the automatic reconnect on the held
+clock, in-order delivery one turn at a time with answers under their own
+questions, the hold after a QUOTA error, manual Reconnect after a
+non-offline failure, the limit and online sends skipping the queue. The
+change is client-only and uses the existing v1 and v2 frames, so it cannot
+affect the website_backend platform smoke test, which was not run here.
+
 ## Visual design
 
 ### Applied
