@@ -1,5 +1,17 @@
 name: Live Android journey
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  # Also run on code changes, so each app change gets a live journey and fresh screenshots.
+  # Docs-only pushes, such as committing those screenshots, do not trigger it.
+  push:
+    paths:
+      - 'app/**'
+      - 'network/**'
+      - 'tools/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/live.yml'
 permissions:
   contents: read
 jobs:
@@ -27,5 +39,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: live-journey
-          path: docs/evidence/*.png
+          path: docs/screenshots/
           if-no-files-found: error

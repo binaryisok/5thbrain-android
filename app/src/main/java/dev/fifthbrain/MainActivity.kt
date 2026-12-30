@@ -14,13 +14,29 @@ open class StudyApp : android.app.Application() {
     open val database by lazy { StudyDatabase.open(this) }
 }
 
+/**
+ * The colour scheme the activity draws. Dark is the product default and there is no user setting;
+ * device journeys flip [dark] in place to capture each screen in the light scheme too, which keeps
+ * the composition and so the open screen, sign-in and typed text.
+ */
+internal object Appearance {
+    var dark by mutableStateOf(true)
+}
+
+private fun systemBars(dark: Boolean) =
+    if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+    else
+        SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(bars, bars)
+        systemBars(Appearance.dark).let { enableEdgeToEdge(it, it) }
         setContent {
-            StudyTheme {
+            val dark = Appearance.dark
+            // Match the status and navigation bar icons to the scheme when it changes.
+            LaunchedEffect(dark) { systemBars(dark).let { enableEdgeToEdge(it, it) } }
+            StudyTheme(dark) {
                 val result by
                     produceState<Result<StudyDatabase>?>(null) {
                         value =

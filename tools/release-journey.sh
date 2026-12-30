@@ -23,10 +23,18 @@ adb shell am instrument -w -e journey "$mode" -e class dev.fifthbrain.ReleaseJou
 grep -Fq 'OK (1 test)' "$result"
 rm -f "$result"
 
+# Debug builds against the stack capture every screen in both schemes; pull them and name them.
 if [[ "$mode" == stack && "$variant" == debug ]]; then
-    mkdir -p docs/evidence
-    for name in assessment account tutor-reply; do
-        adb exec-out run-as dev.fifthbrain cat "files/$name.png" > "docs/evidence/$name.png"
-        test -s "docs/evidence/$name.png"
+    out=docs/screenshots
+    rm -rf "$out"
+    mkdir -p "$out"
+    for name in $(adb exec-out run-as dev.fifthbrain ls files/screens); do
+        adb exec-out run-as dev.fifthbrain cat "files/screens/$name" > "$out/$name"
+        test -s "$out/$name"
     done
+    run=
+    if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+        run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+    fi
+    python3 tools/screenshots.py "$out" --commit "$(git rev-parse HEAD)" ${run:+--run "$run"}
 fi

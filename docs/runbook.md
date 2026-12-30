@@ -77,8 +77,23 @@ account and clears local study data on logout.
 tools/release-journey.sh stack debug
 ```
 
-The script writes two PNGs to `docs/evidence/`. CI publishes them in the
-`live-journey` artifact. Check the images before committing evidence.
+The journey walks every bottom bar destination signed out (including the
+mic FAB), registration, sign-in, Today, Learn, both Practice views, the
+Tutor, the Library, card review, saved sessions and Account. On each screen
+it captures the dark scheme, flips the app to light in place and captures
+again. The script replaces `docs/screenshots/` with those PNGs
+(`<screen>_<dark|light>.png`) and runs `tools/screenshots.py`, which fails
+on a missing or unknown capture and writes a README naming each screen,
+theme and the commit the APK was built from. CI publishes the folder as the
+`live-journey` artifact. To refresh the committed set, download it into
+`docs/screenshots/`, check the images and commit them:
+
+```sh
+gh workflow run live.yml --ref main
+gh run watch "$(gh run list --workflow live.yml -L 1 --json databaseId -q '.[0].databaseId')"
+rm -rf docs/screenshots && gh run download <run-id> -n live-journey -D docs/screenshots
+python3 -B -m unittest tools.test_screenshots
+```
 
 ## Signed emulator journey
 
