@@ -58,7 +58,7 @@ class ReviewTabTest {
         ui.onNodeWithText("Reveal answer").performClick()
         ui.onNodeWithText("Reveal answer").assertDoesNotExist()
 
-        for (tab in listOf("Tutor", "Account")) {
+        for (tab in listOf("Tutor", "Today")) {
             open(tab)
             ui.onNodeWithText("1 / 2").assertDoesNotExist()
             open("Review")
@@ -75,6 +75,7 @@ class ReviewTabTest {
     @Test
     fun libraryDraftSurvivesATabSwitch() {
         ui.setContent { StudyTheme { Study(db) } }
+        open("Review")
         waitFor("Start review")
         ui.onNode(hasText("Question") and hasSetTextAction()).performTextInput("Power")
         open("Tutor")

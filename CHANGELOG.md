@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The app now opens on Today, and sign-in returns there: a greeting, the
+  flashcards due with Start review, the latest worksheet and a short plan
+  whose rows open Review, Practice, Tutor or sign-in. Account moved from
+  the bottom bar to a button in Today's header.
+- Tutor answers show numbered steps and math blocks, with TeX turned into
+  readable symbols, and a finished answer has a Make flashcard button.
+- The Tutor has an app bar with a chip naming the chat and a menu with
+  New chat.
 - Navigation moved to a bottom bar with Learn, Tutor, Practice, Review
   and Account, icons and a highlighted selection. A round mic button above
   the bar opens the tutor and starts a voice question. It is hidden on the

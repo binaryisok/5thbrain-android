@@ -78,6 +78,14 @@ and voice. Stop needs the v2 `interrupt` frame and the camera needs v2
 `image_with_text` with tutor image uploads. Both wait for the move to the
 v2 socket (`LiveTutor`).
 
+Blocked: routes to the lesson, question, assessment and deck screens (audit
+A-03) and the Learn roadmap and lesson reader (A-34). `RemoteStudy` reads the
+v2 routes in `network/contract.json`, which take a Supabase access token.
+The app signs in through the v1 contract, whose tokens those routes do not
+accept, so both wait for v2 sign-in. The answer action row's Show graph,
+Similar PYQ and thumbs up/down (A-38) are blocked too: the v1 socket has no
+feedback frame or graph data and the v1 OpenAPI has no question search.
+
 ## Release qualification · 2026-12-29
 
 ### Verification status
@@ -261,12 +269,12 @@ affect the website_backend platform smoke test, which was not run here.
   Inter and JetBrains Mono ship in the APK. Spacing and numeric styles
   require explicit use. Token updates require refreshing the Kotlin files.
 - The app shell follows the Stitch shell reference (J0-01, A-01). A bottom
-  bar on `surface-2` holds Learn, Tutor, Practice (the Assessment hub),
-  Review (the Library and flashcard review) and Account, each with a
+  bar on `surface-2` holds Today, Learn, Tutor, Practice (the Assessment
+  hub) and Review (the Library and flashcard review), each with a
   rounded line icon and a small label in equal 56 dp slots. The selection
   draws a `primary-container` pill (md shape) behind its icon and label in
-  `on-primary-container`; other items use secondary text. Today does not
-  exist yet (A-02), so Account takes its slot until settings exist. A 56 dp
+  `on-primary-container`; other items use secondary text. Account opens
+  from a button in Today's header (A-02). A 56 dp
   round mic FAB in `primary` floats 16 dp above the bar at the end edge.
   It opens Tutor and, signed in, asks for the microphone and starts
   recording a voice question once; signed out it opens the Tutor sign-in
@@ -450,19 +458,28 @@ affect the website_backend platform smoke test, which was not run here.
 - No emulator run has captured the restyled Worksheets, Account, Library,
   Learn or saved sessions screens. The evidence PNGs show the earlier design
   pass.
-- The Today dashboard, roadmap and mastery rings, PYQ search filters,
+- Today (J0-02, A-02) is the launch and post-sign-in screen: greeting and
+  date, the flashcard due card with Start review, the latest worksheet
+  request and a plan built from local state. Streak, days to the exam and
+  mastery rings have no source yet and are not shown. `TodayTest` covers it.
+- The Tutor has an app bar (A-11) with a context chip and a New chat menu.
+  Answers split into numbered steps and bordered math blocks, with TeX
+  turned into Unicode text rather than typeset (A-10), and a finished answer
+  offers Make flashcard. `AnswerFormatTest` and `TutorAnswerTest` cover them.
+- The roadmap and mastery rings, PYQ search filters,
   timed question palette, annotated answer review and large SRS review card
   remain reference designs. The navigation rail and sidebar for medium and
   expanded widths, and badges for due cards and pending evaluations, are
-  also outstanding. The current signed-in landing page is Worksheets.
-- Tutor still needs math rendering, tablet reading width, attachments,
-  server-generated suggestions, graph, similar-question, flashcard and feedback actions.
+  also outstanding.
+- Tutor still needs typeset math (fractions and matrices read inline),
+  tablet reading width, attachments, server-generated suggestions, and the
+  graph, similar-question and feedback actions.
   The separate voice screen with caption card, board, orb and call controls
   remains open. The live run covered text only.
 - Remaining cross-screen work includes a light theme selector, light-mode
   visual checks, consistent rounded icons, motion and reduced-motion states,
   keyboard focus, large-font and TalkBack verification.
-- The [Android UI flow audit](ui-audit/android.md) files 37 defects
+- The [Android UI flow audit](ui-audit/android.md) files 38 defects
   against the Stitch reference screens, with severity, evidence and code
   references. `tools/test_ui_audit.py` checks its structure and references.
   A-29 (age checkbox label outside the toggle), A-28 (registration
@@ -491,8 +508,12 @@ affect the website_backend platform smoke test, which was not run here.
   and older rows are split on their "You · " lines. A-18 (spinners) and
   A-17 (20 dp gutter, no section gap) are fixed and covered by
   `ListLayoutTest`. A-01 (top tab row instead of the bottom bar and mic
-  FAB) is fixed and covered by `StudyShellTest`. These thirteen are client-only and change no
+  FAB) is fixed and covered by `StudyShellTest`. A-02 (no Today screen,
+  sign-in landing on Worksheets) is fixed and covered by `TodayTest`, and
+  A-10 (plain-text answers) and A-11 (Tutor heading instead of an app bar)
+  by `AnswerFormatTest` and `TutorAnswerTest`. These sixteen are client-only and change no
   request, so they cannot affect the website_backend platform smoke test,
-  which was not run here. Stop and the camera button were split out as A-36 and A-37, which are
-  blocked (see Gates and risks). The other
-  9 stay open, and the test checks that each fixed entry names its test.
+  which was not run here. Stop and the camera button were split out as A-36 and A-37, and the
+  remaining answer actions as A-38. These three, A-03 and A-34 are blocked
+  (see Gates and risks). The other 4 stay open, and the test checks that
+  each fixed entry names its test.

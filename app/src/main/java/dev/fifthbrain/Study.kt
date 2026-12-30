@@ -21,21 +21,32 @@ import io.ktor.client.plugins.websocket.*
 import kotlinx.coroutines.*
 
 /**
- * The shell destinations in bottom bar order. The bar labels follow the Stitch shell reference:
- * Practice opens the Assessment hub and Review opens the Library with flashcard review. Today
- * (audit A-02) does not exist yet, so Account takes the fifth slot until it moves under settings.
+ * The shell destinations, bar items in bottom bar order. The bar labels follow the Stitch shell
+ * reference: Practice opens the Assessment hub and Review opens the Library with flashcard review.
+ * Account is not in the bar ([inBar]); Today's header button opens it (audit A-02).
  */
-enum class Page(val label: String, @DrawableRes val icon: Int) {
+enum class Page(val label: String, @DrawableRes val icon: Int, val inBar: Boolean = true) {
+    Today("Today", R.drawable.today),
     Learn("Learn", R.drawable.menu_book),
     Tutor("Tutor", R.drawable.mic),
     Assessment("Practice", R.drawable.edit_note),
     Library("Review", R.drawable.style),
-    Account("Account", R.drawable.person),
+    Account("Account", R.drawable.person, inBar = false),
 }
 
-/** The app root. [signedIn] starts the root with an account, for tests. */
+/** The bottom bar items in order. */
+internal val barPages = Page.entries.filter { it.inBar }
+
+/**
+ * The app root. [signedIn] starts the root with an account, for tests. [clock] drives Today's
+ * greeting and due counts.
+ */
 @Composable
-fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
+fun Study(
+    db: StudyDatabase,
+    signedIn: StudyAccount? = null,
+    clock: () -> Long = System::currentTimeMillis,
+) {
     val http = remember {
         HttpClient(OkHttp) {
             followRedirects = false
@@ -48,7 +59,7 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
     val context = LocalContext.current
     val privacy = remember { Privacy(context, db) }
     var page by remember {
-        mutableStateOf(if (privacy.pending != null) Page.Account else Page.Library)
+        mutableStateOf(if (privacy.pending != null) Page.Account else Page.Today)
     }
     var busy by remember { mutableStateOf(false) }
     var account by remember { mutableStateOf(signedIn) }
@@ -56,6 +67,10 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
     var tutorDraft by remember { mutableStateOf("") }
     // Set by the mic FAB; the Tutor clears it once it has asked to record.
     var voice by remember { mutableStateOf(false) }
+    // Set by Today's Start review; the Library clears it once the session is open.
+    var review by remember { mutableStateOf(false) }
+    // Bumped by the Tutor's New chat, which starts a fresh connection and thread.
+    var chat by remember { mutableIntStateOf(0) }
     fun explain(prompt: String) {
         tutorDraft = prompt.take(6000)
         page = Page.Tutor
@@ -77,9 +92,50 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
         StudyShell(page, !busy, select, speak) {
             val current = account
             when (page) {
+                Page.Today -> {
+                    val deck by
+                        remember { db.cards().observe() }
+                            .collectAsStateWithLifecycle(initialValue = null)
+                    val rows =
+                        if (current == null) emptyList()
+                        else
+                            key(current) {
+                                remember { current.cache.observe(current.owner) }
+                                    .collectAsStateWithLifecycle(emptyList())
+                                    .value
+                            }
+                    Today(
+                        deck,
+                        rows,
+                        current != null,
+                        clock,
+                        { target ->
+                            when (target) {
+                                PlanTarget.Review -> {
+                                    review = true
+                                    select(Page.Library)
+                                }
+                                PlanTarget.Practice -> select(Page.Assessment)
+                                PlanTarget.Tutor -> select(Page.Tutor)
+                                PlanTarget.SignIn -> select(Page.Account)
+                            }
+                        },
+                    ) {
+                        select(Page.Account)
+                    }
+                }
                 Page.Library ->
                     tabs.SaveableStateProvider(Page.Library.name) {
-                        Library(db.cards(), current, ::explain, db.sessions())
+                        Library(
+                            db.cards(),
+                            current,
+                            ::explain,
+                            db.sessions(),
+                            clock,
+                            startReview = review,
+                        ) {
+                            review = false
+                        }
                     }
                 Page.Account ->
                     AccountPanel(http, db, current, privacy, busy, { busy = it }) {
@@ -88,7 +144,8 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
                         tutorDraft = ""
                         assessment = AssessmentView.Worksheets
                         tabs.removeState(Page.Library.name)
-                        if (it != null) page = Page.Assessment
+                        chat = 0
+                        if (it != null) page = Page.Today
                     }
                 Page.Tutor ->
                     if (current == null)
@@ -96,13 +153,19 @@ fun Study(db: StudyDatabase, signedIn: StudyAccount? = null) {
                             page = Page.Account
                         }
                     else
-                        Tutor(
-                            remember(current) { TutorSocket().connection(http, current.session) },
-                            tutorDraft,
-                            db.sessions(),
-                            startVoice = voice,
-                        ) {
-                            voice = false
+                        key(current, chat) {
+                            Tutor(
+                                remember { TutorSocket().connection(http, current.session) },
+                                tutorDraft,
+                                db.sessions(),
+                                startVoice = voice,
+                                voiceStarted = { voice = false },
+                                cards = db.cards(),
+                                newChat = {
+                                    tutorDraft = ""
+                                    chat++
+                                },
+                            )
                         }
                 else ->
                     if (current == null)

@@ -52,7 +52,13 @@ needs a level source from the recorder and a timer, so it waits. A-25
 came next, because a reopened saved chat showed internal turn markers,
 then A-18 and A-17, the last S3 fixes to existing list screens. A-01
 followed as the first of the S2 defects that need new structure, because
-every screen sits in the shell. A
+every screen sits in the shell. A-02 came next, because sign-in left the
+student on an empty form, then A-10. A-03 and A-34 were skipped: their
+screens read the v2 lessons, questions, assessments and flashcard routes,
+which need a v2 (Supabase) access token that the app's v1 sign-in does not
+issue, so they are recorded as blocked in `docs/plan.md`. A-11, the first
+open S3 defect, followed on the Tutor screen A-10 had just changed. The
+answer actions A-10 could not build were split out as A-38. A
 fixed defect
 keeps its entry, gains a **Status** line naming the test that covers it, and
 shows Fixed in the summary. Line numbers in a fixed entry still refer to
@@ -72,16 +78,16 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | ID | Sev | Screen | Defect | Status |
 |---|---|---|---|---|
 | A-01 | S2 | Shell (J0-01) | Top tab row with different destinations instead of the bottom bar and mic FAB | Fixed |
-| A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Open |
-| A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them | Open |
+| A-02 | S2 | Shell (J0-02) | Sign-in lands on Worksheets; there is no Today screen | Fixed |
+| A-03 | S2 | Learn, Assessment | Lesson, question, test and deck screens exist in code but no route reaches them (blocked: needs v2 sign-in) | Open |
 | A-04 | S2 | Launch (J1-01) | Window theme is Material Light, so cold start can flash white before dark content | Fixed |
 | A-05 | S3 | Assessment | Worksheets and Answer grading switch has no selected state and resets on tab change | Fixed |
 | A-06 | S3 | Assessment | The same name is repeated three times in the header stack | Fixed |
 | A-07 | S2 | Tutor (J2-02) | Composer shows a focus underline and floating label; no camera button or placeholder | Fixed |
 | A-08 | S2 | Tutor (J2-02) | No Stop while streaming, no retry on a failed turn, raw error codes | Fixed |
 | A-09 | S2 | Tutor (J2-01) | Empty conversation is blank: no starter prompts or suggestion chips | Fixed |
-| A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row | Open |
-| A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Open |
+| A-10 | S2 | Tutor (J2-02) | Answers are plain text: no math, no numbered steps, no action row | Fixed |
+| A-11 | S3 | Tutor (J2-02) | In-content heading instead of an app bar with context chip and menu | Fixed |
 | A-12 | S3 | Tutor | Save session and Play reply use pill buttons | Fixed |
 | A-13 | S3 | Tutor | Recording shows no level, timer or limit | Open |
 | A-14 | S3 | Tutor | Signed-out Tutor is a bare button with raw padding | Fixed |
@@ -104,10 +110,11 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 | A-31 | S3 | Account, sign-in | Email field has no email keyboard or autofill; password has no reveal | Fixed |
 | A-32 | S3 | Account | "Signed in as" label uses the teal secondary colour | Fixed |
 | A-33 | S3 | Account, blocked | Blocked-account notice and its Export button keep the old layout | Fixed |
-| A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader | Open |
+| A-34 | S2 | Learn (J3-01, J3-04) | Learn is a topic form; no roadmap or lesson reader (blocked: needs v2 sign-in) | Open |
 | A-35 | S3 | Evidence | Worksheets capture is stale and five screens have no capture | Open |
 | A-36 | S2 | Tutor (J2-02) | No Stop while a reply streams (blocked: tutor socket v1 has no interrupt frame) | Open |
 | A-37 | S2 | Tutor (J2-02) | Composer has no camera or attach button (blocked: tutor socket v1 has no image frame) | Open |
+| A-38 | S2 | Tutor (J2-02) | Answer action row has no Show graph, Similar PYQ or feedback (blocked: no tutor frames or v1 routes) | Open |
 
 ## Shell and navigation
 
@@ -138,6 +145,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Actual:** A successful sign-in sets `page = Page.Assessment`, so the
   student lands on an empty worksheet form with no context about what to do
   next.
+- **Status:** Fixed. `Today` (`Today.kt`) is the first bar item and the screen the app opens on and returns to after sign-in. It shows a time-of-day greeting with the date, the flashcard due card (the Library's "N cards due · ~M min" with Start review, which opens the session in the Review tab, or "All caught up" with the next due time), the latest worksheet request under "Continue learning" when signed in, and "Today's plan": due cards first, then the unfinished worksheet or a new practice set, then a tutor question, or Sign in when signed out. Each row opens its tab. Account left the bar for a 48 dp button in Today's header, so the bar holds Today, Learn, Tutor, Practice and Review as in the reference; on Account no bar item is selected. Streak, days to the exam and mastery rings are left out because neither the device nor the active v1 contract has a source for them. `app/src/test/java/dev/fifthbrain/TodayTest.kt` checks the landing tab, greeting and date on a fixed clock, the due card and Start review, the caught-up and empty states, the plan order, the Account button and that each plan row opens its tab; `StudyShellTest` checks the new bar order. Landing on Today after a real sign-in is checked only by the release journey on CI, because the Robolectric root cannot sign in without a server.
 
 ### A-03 · Lesson, question, test and deck screens are unreachable
 
@@ -152,6 +160,11 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   `JourneyTest` renders it. `Study` never calls it, so none of these screens
   can be opened in the app. If this is gated on the v2 backend on purpose,
   record the gate in `docs/plan.md`; otherwise add the routes.
+  Blocked: the routes are v2 operations (`network/contract.json`) that take
+  a Supabase access token. The app signs in through the v1 contract
+  (`network/openapi.json`), whose tokens the v2 routes do not accept, so a
+  route would only show authentication errors. Recorded as blocked in
+  `docs/plan.md` until the app moves to v2 sign-in.
 
 ### A-04 · Cold start can flash a light window
 
@@ -252,6 +265,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   There is no math rendering, no step list and no action row. `docs/plan.md`
   lists math rendering as remaining work; this entry records the visible
   gap against the reference.
+- **Status:** Fixed. `answerBlocks` (`AnswerFormat.kt`) splits an answer into paragraphs, numbered steps ("Step 2:", "**Step 2:**" or "2." at the start of a line) and display math (`$$…$$` or `\[…\]`). Steps draw their number in `text-3` in a column left of the text, and display math sits in a bordered `math.block-bg` block in `math.ink`. Inline and display TeX is turned into Unicode text (`\frac{1}{2}mv^2` reads 1/2mv², Greek letters, operators, roots, sub- and superscripts), so no raw TeX or dollar signs reach the screen; there is no TeX layout engine, so fractions read inline and KaTeX output is not matched. An unclosed `$$` stays text while the reply streams. Under each finished text answer, a 48 dp Make flashcard chip saves the question and answer to the device deck once. Show graph, Similar PYQ and thumbs up/down need frames or routes the active backend does not have and moved to A-38. `app/src/test/java/dev/fifthbrain/AnswerFormatTest.kt` covers the parsing and TeX conversion; `app/src/test/java/dev/fifthbrain/TutorAnswerTest.kt` checks the step numbers and colour, the math block pixels, that no TeX reaches the screen, the saved flashcard and that actions wait for the answer to finish.
 
 ### A-11 · Heading instead of an app bar
 
@@ -264,6 +278,7 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
 - **Actual:** A 26 sp `headline` sits inside the scroll column under the
   tab row. With the keyboard open it takes space from the thread and carries
   no context.
+- **Status:** Fixed. `TutorBar` (`TutorBar.kt`) replaces the heading with a 56 dp app bar: "Tutor" as a `titleLarge` heading, a pill context chip on `surface-2` with a 1 dp border, and a 48 dp overflow button at the end whose menu offers New chat. The chip names the starter's subject when the chat began from a starter, otherwise the first question's first line, and "New chat" before the first turn; TalkBack reads it as "Chat topic: …" so the question text is not found twice. New chat starts a fresh connection and thread from the app root and is disabled while the thread is empty or a turn runs. The tutor socket has no topic metadata, so the chip cannot name a syllabus chapter. `app/src/test/java/dev/fifthbrain/TutorAnswerTest.kt` checks the heading, bar height, chip labels, menu button size and position, and the New chat callback and its disabled state.
 
 ### A-12 · Pill buttons for Save session and Play reply
 
@@ -581,6 +596,8 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   prompt, and a list of previous worksheet topics. The heading does not
   match the tab name. Signed out, Learn is blocked entirely, although lesson
   content is meant to be readable offline (J3-04). See also A-03.
+  Blocked with A-03: chapters and lessons come from the v2 lessons routes,
+  which need v2 sign-in.
 
 ## Evidence
 
@@ -632,6 +649,19 @@ shows Fixed in the summary. Line numbers in a fixed entry still refer to
   the v2 `image_with_text` frame needs completed `tutor_image` uploads, so a
   button would lead nowhere. The composer shows "Ask anything" until photo
   questions exist. Recorded as blocked in `docs/plan.md`.
+
+### A-38 · Answer action row has no graph, similar-question or feedback actions
+
+- **Severity:** S2
+- **Reference:** J2-02; `02-tutor-chat.png`; design-system.md "TutorMessage"
+- **Evidence:** code only
+- **Code:** `TutorParts.kt`, `TutorSocket.kt`
+- **Expected:** Show graph, Similar PYQ, Make flashcard and thumbs up/down
+  under each answer.
+- **Actual:** Split from A-10. Make flashcard is built. The v1 socket
+  (`network/tutor/client.json`) has no feedback frame and sends no graph
+  data, and the v1 OpenAPI has no question search, so the other actions
+  would lead nowhere. Recorded as blocked in `docs/plan.md`.
 
 ## Missing reference screens
 

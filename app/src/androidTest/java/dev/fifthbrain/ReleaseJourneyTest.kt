@@ -55,8 +55,8 @@ class ReleaseJourneyTest {
         assumeTrue(mode == "fixture" || mode == "stack")
         val email = "android-${UUID.randomUUID()}@example.org"
         val password = "Aa9!" + UUID.randomUUID()
-        await("New card")
-        ui.onNodeWithText("Account").assertIsDisplayed().performClick()
+        await("Today’s plan")
+        ui.onNodeWithContentDescription("Account").assertIsDisplayed().performClick()
         awaitField("Server URL", BuildConfig.API_BASE_URL)
         ui.onNode(hasText("Server URL") and hasSetTextAction())
             .assertIsEnabled()
@@ -75,6 +75,9 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("Sign in").assertExists()
         ui.onNodeWithText("Password").performTextInput(password)
         tap("Sign in")
+        // Sign-in lands on Today; the worksheet form is under Practice.
+        await("Today’s plan")
+        ui.onNodeWithText("Practice").assertIsDisplayed().performClick()
         await("Answer grading")
         if (mode == "stack" && BuildConfig.DEBUG) {
             ui.onNodeWithText("Request worksheet").assertIsNotEnabled()
@@ -115,7 +118,8 @@ class ReleaseJourneyTest {
         ui.onNodeWithText("What is two plus two?", substring = true).performClick()
         await("All sessions")
         if (mode == "fixture") await("Four", true)
-        ui.onNodeWithText("Account").assertIsDisplayed().performClick()
+        ui.onNodeWithText("Today").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Account").assertIsDisplayed().performClick()
         ui.onNodeWithText(email).assertIsDisplayed()
         ui.onNodeWithText(BuildConfig.API_BASE_URL).assertIsDisplayed()
         ui.onNodeWithText("Export my data").assertIsEnabled()

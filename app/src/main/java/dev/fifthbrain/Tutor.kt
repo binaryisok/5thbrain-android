@@ -121,7 +121,8 @@ private suspend fun play(bytes: ByteArray) =
 
 /**
  * The tutor conversation. [startVoice] asks to record a voice question as soon as the screen opens,
- * as the shell's mic FAB does, and calls [voiceStarted] so the request runs once.
+ * as the shell's mic FAB does, and calls [voiceStarted] so the request runs once. With [cards], a
+ * finished answer offers Make flashcard; with [newChat], the app bar menu offers New chat.
  */
 @Composable
 fun Tutor(
@@ -130,6 +131,8 @@ fun Tutor(
     sessions: SavedSessions? = null,
     startVoice: Boolean = false,
     voiceStarted: () -> Unit = {},
+    cards: Cards? = null,
+    newChat: (() -> Unit)? = null,
 ) {
     val localId = remember(connection) { UUID.randomUUID().toString() }
     var complete by remember(connection) { mutableStateOf(false) }
@@ -139,6 +142,8 @@ fun Tutor(
     var draft by remember { mutableStateOf(initial) }
     // Keep turn boundaries separately so pasted text cannot impersonate a new turn.
     val turns = remember(connection) { mutableStateListOf<TurnBoundary>() }
+    // Turn indexes whose answer was saved as a flashcard.
+    val carded = remember(connection) { mutableStateListOf<Int>() }
     var transcript by remember(connection) { mutableStateOf("") }
     var preview by remember { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
@@ -170,7 +175,7 @@ fun Tutor(
         reference = ""
         canRetry = false
         transcript += "\nYou · $label\n"
-        turns.add(TurnBoundary(label, previous.length, transcript.length))
+        turns.add(TurnBoundary(label, previous.length, transcript.length, q is VoiceTurn))
         audio.reset()
         opus = false
         playback = null
@@ -197,6 +202,7 @@ fun Tutor(
     // Drops the last turn and its partial answer, so a resend does not repeat the question.
     fun dropLastTurn() {
         val turn = turns.removeLastOrNull() ?: return
+        carded.remove(turns.size)
         transcript = transcript.substring(0, turn.start)
         preview = ""
     }
@@ -346,7 +352,7 @@ fun Tutor(
         Modifier.fillMaxSize().imePadding().padding(Spacing.s4),
         verticalArrangement = Arrangement.spacedBy(Spacing.s3),
     ) {
-        Text("Tutor", style = MaterialTheme.typography.headlineMedium)
+        TutorBar(tutorContext(turns.firstOrNull()?.question), ready && turns.isNotEmpty(), newChat)
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(Spacing.s3),
@@ -356,6 +362,20 @@ fun Tutor(
                 QuestionBubble(turn.question)
                 val answer = answerOf(index) + if (index == turns.lastIndex) preview else ""
                 if (answer.isNotBlank()) AnswerCard(answer, Modifier.testTag("tutor-answer"))
+                val finished = index < turns.lastIndex || complete
+                if (cards != null && finished && !turn.voice && answer.isNotBlank())
+                    AnswerActions(index in carded, !saving) {
+                        val card = Card.draft(turn.question, answer.trim()) ?: return@AnswerActions
+                        carded.add(index)
+                        scope.launch {
+                            attempt({
+                                carded.remove(index)
+                                message = "Couldn’t save the flashcard."
+                            }) {
+                                cards.add(card)
+                            }
+                        }
+                    }
             }
             if (complete && sessions != null) {
                 Text(
@@ -515,4 +535,9 @@ fun Tutor(
     }
 }
 
-private data class TurnBoundary(val question: String, val start: Int, val answerStart: Int)
+private data class TurnBoundary(
+    val question: String,
+    val start: Int,
+    val answerStart: Int,
+    val voice: Boolean = false,
+)

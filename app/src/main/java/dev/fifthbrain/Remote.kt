@@ -87,6 +87,7 @@ fun RemoteStudy(page: Page, remote: Remote, logout: () -> Unit) {
                 Tutor(remember { LiveTutor(remote.client) })
                 return
             }
+            Page.Today,
             Page.Learn -> Section.Lessons
             Page.Assessment -> Section.Assessments
             Page.Library -> Section.Questions

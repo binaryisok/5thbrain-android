@@ -8,7 +8,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -157,6 +159,15 @@ internal class ShotScene(val ui: ComposeContentTestRule, val dark: Boolean) : Au
         ui.waitForIdle()
     }
 
+    /** Opens Account from the button in Today's header. */
+    fun openAccount() {
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithContentDescription("Account").fetchSemanticsNodes().isNotEmpty()
+        }
+        ui.onNodeWithContentDescription("Account").performClick()
+        ui.waitForIdle()
+    }
+
     fun await(text: String, substring: Boolean = false) =
         ui.waitUntil(5000) {
             ui.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty()
@@ -225,7 +236,19 @@ private fun replying(vararg events: (String) -> Reply) = TutorConnection { quest
  * app shell because the root cannot be signed in without a network.
  */
 internal enum class Screen(val setup: ShotScene.() -> Unit) {
-    LibraryEmpty({ show(null) { Study(db) } }),
+    TodaySignedOut({
+        show(null) { Study(db, clock = clock) }
+        await("Today’s plan")
+    }),
+    Today({
+        val deck = listOf(Card("Newton's second law", "F = ma"), Card("Unit of power", "watt"))
+        show(Page.Today) { Today(deck, worksheets, true, clock, {}, {}) }
+        await("Today’s plan")
+    }),
+    LibraryEmpty({
+        show(null) { Study(db) }
+        click("Review")
+    }),
     LearnSignedOut({
         show(null) { Study(db) }
         click("Learn")
@@ -241,13 +264,13 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
     AccountSignedOut({
         assumeDefaultOrigin()
         show(null) { Study(db) }
-        click("Account")
+        openAccount()
         await("Server URL")
     }),
     AccountRegister({
         assumeDefaultOrigin()
         show(null) { Study(db) }
-        click("Account")
+        openAccount()
         click("Create account", scroll = true)
         await("Register")
     }),
@@ -331,6 +354,21 @@ internal enum class Screen(val setup: ShotScene.() -> Unit) {
         }
         click("Send")
         await(reply)
+    }),
+    TutorSteps({
+        val reply =
+            "Use the kinetic energy formula.\n\nStep 1: Write $\\frac{1}{2}mv^2$.\n" +
+                "Step 2: Put in m = 2 kg and v = 3 m/s.\n\n$$\\frac{1}{2} \\times 2 \\times 3^2 = 9$$"
+        show(Page.Tutor) {
+            Tutor(
+                replying({ Delta(1, it, reply) }, { Done(2, it) }),
+                "Kinetic energy of 2 kg at 3 m/s?",
+                db.sessions(),
+                cards = db.cards(),
+            )
+        }
+        click("Send")
+        await("Make flashcard")
     }),
     TutorFailed({
         show(Page.Tutor) {

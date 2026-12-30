@@ -21,13 +21,15 @@ class HomeTest {
     @get:Rule val ui = createAndroidComposeRule<MainActivity>()
 
     private fun awaitHome() {
-        ui.waitUntil(5000) { ui.onAllNodesWithText("New card").fetchSemanticsNodes().isNotEmpty() }
+        ui.waitUntil(5000) {
+            ui.onAllNodesWithText("Today’s plan").fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test
     fun registrationNeedsAnExplicitCheck() {
         awaitHome()
-        ui.onNodeWithText("Account").assertIsDisplayed().performClick()
+        ui.onNodeWithContentDescription("Account").assertIsDisplayed().performClick()
         ui.waitUntil(15000) {
             ui.onAllNodesWithText("Server URL").fetchSemanticsNodes().isNotEmpty()
         }
@@ -45,6 +47,7 @@ class HomeTest {
     @Test
     fun opensStudyHome() {
         awaitHome()
+        ui.onNode(hasText("Review") and isSelectable()).performClick()
         ui.onNode(isHeading() and hasText("Library")).assertIsDisplayed()
         ui.onNodeWithText("Save card").assertIsNotEnabled()
         ui.onNodeWithText("Question").performTextInput("Force")

@@ -85,7 +85,8 @@ internal val FabSize = 56.dp
 
 /**
  * The bottom bar on `surface-2`. Each destination fills an equal slot that is the touch target; the
- * selected one draws a `primary-container` pill (radius md) behind its icon and label.
+ * selected one draws a `primary-container` pill (radius md) behind its icon and label. On a page
+ * outside the bar, such as Account, no item is selected.
  */
 @Composable
 internal fun StudyNavBar(page: Page, enabled: Boolean, select: (Page) -> Unit) {
@@ -93,14 +94,14 @@ internal fun StudyNavBar(page: Page, enabled: Boolean, select: (Page) -> Unit) {
     Surface(color = colors.surfaceContainer) {
         BoxWithConstraints {
             // Narrow phones and large fonts get a tighter pill so every label stays on one line.
-            val slot = (maxWidth - Spacing.s2) / Page.entries.size / LocalDensity.current.fontScale
+            val slot = (maxWidth - Spacing.s2) / barPages.size / LocalDensity.current.fontScale
             val inset = if (slot < 72.dp) Spacing.s1 else Spacing.s3
             Row(
                 Modifier.fillMaxWidth()
                     .selectableGroup()
                     .padding(horizontal = Spacing.s1, vertical = Spacing.s2)
             ) {
-                Page.entries.forEach { destination ->
+                barPages.forEach { destination ->
                     val selected = destination == page
                     val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
                     Box(

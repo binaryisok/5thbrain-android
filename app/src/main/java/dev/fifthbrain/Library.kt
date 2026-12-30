@@ -21,8 +21,18 @@ fun Library(
     explain: (String) -> Unit = {},
     sessions: SavedSessions? = null,
     clock: () -> Long = System::currentTimeMillis,
+    startReview: Boolean = false,
+    reviewStarted: () -> Unit = {},
 ) {
     var browsing by rememberSaveable { mutableStateOf(false) }
+    var reviewing by rememberSaveable { mutableStateOf(false) }
+    // Today's Start review opens the session here once.
+    LaunchedEffect(startReview) {
+        if (!startReview) return@LaunchedEffect
+        reviewStarted()
+        browsing = false
+        reviewing = true
+    }
     if (sessions != null && browsing) {
         SessionLibrary(sessions) { browsing = false }
         return
@@ -36,7 +46,6 @@ fun Library(
                     .value
             }
     val cards by remember(dao) { dao.observe() }.collectAsStateWithLifecycle(initialValue = null)
-    var reviewing by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var prompt by rememberSaveable { mutableStateOf("") }
     var answer by rememberSaveable { mutableStateOf("") }

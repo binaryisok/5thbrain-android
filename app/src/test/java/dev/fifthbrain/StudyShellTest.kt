@@ -107,6 +107,13 @@ class StudyShellTest {
         ui.waitForIdle()
     }
 
+    /** Account opens from the button in Today's header, and no bar item is selected there. */
+    private fun openAccount() {
+        ui.onNodeWithContentDescription("Account").performClick()
+        ui.waitForIdle()
+        for (page in barPages) item(page.label).assertIsNotSelected()
+    }
+
     private fun bounds(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot
 
     /** The icon and label inside the pill of [page], without the pill's own padding. */
@@ -128,8 +135,10 @@ class StudyShellTest {
     @Test
     fun fiveLabelledItemsInReferenceOrderFitAlongTheBottomAt320dp() {
         render()
-        val labels = listOf("Learn", "Tutor", "Practice", "Review", "Account")
-        assertEquals(labels, Page.entries.map { it.label })
+        val labels = listOf("Today", "Learn", "Tutor", "Practice", "Review")
+        assertEquals(labels, barPages.map { it.label })
+        // Account sits behind Today's header button, not in the bar.
+        item("Account").assertDoesNotExist()
         val slots = labels.map { bounds(item(it)) }
         // Left to right, equal slots, along the bottom edge of the 640 dp window.
         slots.zipWithNext().forEach { (a, b) -> assertTrue(a.right <= b.left + 0.5f) }
@@ -151,11 +160,11 @@ class StudyShellTest {
                 shown.left >= slot.left && shown.right <= slot.right,
             )
         }
-        // The default page is Review, and only its item is selected.
-        item("Review").assertIsSelected()
-        for (label in labels - "Review") item(label).assertIsNotSelected()
-        // No top tab row remains: the first thing on screen is the Library title.
-        val title = bounds(ui.onNode(isHeading() and hasText("Library")))
+        // The default page is Today, and only its item is selected.
+        item("Today").assertIsSelected()
+        for (label in labels - "Today") item(label).assertIsNotSelected()
+        // No top tab row remains: the first thing on screen is Today's greeting.
+        val title = bounds(ui.onNode(isHeading() and hasText("Good ", substring = true)))
         assertTrue("title at ${title.top}", title.top < 48f)
     }
 
@@ -204,7 +213,7 @@ class StudyShellTest {
         render()
         fab.assertIsDisplayed().assertHasClickAction()
         val button = bounds(fab)
-        val bar = bounds(item("Account"))
+        val bar = bounds(item("Review"))
         assertEquals(56f, button.width, 0.5f)
         assertEquals(56f, button.height, 0.5f)
         assertEquals(320f - 16f, button.right, 0.5f)
@@ -235,7 +244,8 @@ class StudyShellTest {
         assertEquals(listOf<Any?>(Manifest.permission.RECORD_AUDIO), requested)
         ui.onNodeWithText("Microphone permission is needed to record.").assertIsDisplayed()
         // The request is spent: coming back to Tutor through the bar does not record again.
-        open("Account")
+        open("Today")
+        openAccount()
         open("Tutor")
         assertEquals(1, requested.size)
         ui.onNodeWithText("Microphone permission is needed to record.").assertDoesNotExist()
@@ -252,7 +262,8 @@ class StudyShellTest {
         // Practice and Account keep it.
         open("Practice")
         fab.assertIsDisplayed()
-        open("Account")
+        open("Today")
+        openAccount()
         fab.assertIsDisplayed()
         // Signed-in Learn pins its practice bar to the bottom.
         open("Learn")

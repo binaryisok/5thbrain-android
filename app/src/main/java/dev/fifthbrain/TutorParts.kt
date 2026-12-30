@@ -9,6 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.fifthbrain.theme.*
 import java.net.ConnectException
@@ -216,11 +220,13 @@ internal fun ColumnScope.QuestionBubble(text: String) {
 
 /**
  * A tutor answer: a full-width surface card in the reading style, outlined in dark and lifted by a
- * shadow in light. [textModifier] tags the text for tests.
+ * shadow in light. Numbered steps and display math get their own rows (see [answerBlocks]).
+ * [textModifier] tags the text, or the merged block column when there is more than one block.
  */
 @Composable
 internal fun AnswerCard(text: String, textModifier: Modifier = Modifier) {
     val dark = LocalStudyDark.current
+    val blocks = answerBlocks(text)
     Surface(
         Modifier.fillMaxWidth(),
         shape = Shape.md,
@@ -228,6 +234,76 @@ internal fun AnswerCard(text: String, textModifier: Modifier = Modifier) {
         border = if (dark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
         shadowElevation = if (dark) 0.dp else 1.dp,
     ) {
-        Text(text, Modifier.padding(Spacing.s4).then(textModifier), style = StudyType.reading)
+        val single = blocks.singleOrNull() as? AnswerBlock.Paragraph
+        if (single != null || blocks.isEmpty())
+            Text(
+                single?.text ?: text,
+                Modifier.padding(Spacing.s4).then(textModifier),
+                style = StudyType.reading,
+            )
+        else
+            Column(
+                Modifier.padding(Spacing.s4)
+                    .semantics(mergeDescendants = true) {}
+                    .then(textModifier),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s3),
+            ) {
+                blocks.forEach { AnswerBlockRow(it, dark) }
+            }
+    }
+}
+
+/** One answer block: a paragraph, a step with its number in text-3, or a math block. */
+@Composable
+private fun AnswerBlockRow(block: AnswerBlock, dark: Boolean) {
+    when (block) {
+        is AnswerBlock.Paragraph -> Text(block.text, style = StudyType.reading)
+        is AnswerBlock.Step ->
+            Row(
+                Modifier.testTag("answer-step"),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s3),
+            ) {
+                Text(
+                    "${block.number}",
+                    Modifier.widthIn(min = Spacing.s5).testTag("answer-step-number"),
+                    style = StudyType.reading.copy(fontFeatureSettings = "tnum"),
+                    color = if (dark) DarkColors.text3 else LightColors.text3,
+                )
+                Text(block.text, Modifier.weight(1f), style = StudyType.reading)
+            }
+        is AnswerBlock.Math ->
+            Surface(
+                Modifier.fillMaxWidth().testTag("answer-math"),
+                shape = Shape.sm,
+                color = if (dark) DarkColors.mathBlockBg else LightColors.mathBlockBg,
+                contentColor = if (dark) DarkColors.mathInk else LightColors.mathInk,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Text(
+                    block.text,
+                    Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s3),
+                    style = StudyType.reading,
+                    textAlign = TextAlign.Center,
+                )
+            }
+    }
+}
+
+/**
+ * The action row under a finished answer (J2-02). Make flashcard saves the question and answer to
+ * the device deck; the other reference actions need tutor frames the v1 socket does not have.
+ */
+@Composable
+internal fun AnswerActions(saved: Boolean, enabled: Boolean, makeFlashcard: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
+        AssistChip(
+            makeFlashcard,
+            { Text(if (saved) "Flashcard saved" else "Make flashcard", style = StudyType.label) },
+            Modifier.heightIn(min = Spacing.s12),
+            enabled = enabled && !saved,
+            leadingIcon = { Icon(painterResource(R.drawable.style), null, Modifier.size(18.dp)) },
+            shape = Shape.full,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        )
     }
 }

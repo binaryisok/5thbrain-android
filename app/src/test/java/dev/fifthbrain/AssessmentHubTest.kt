@@ -156,6 +156,7 @@ class AssessmentHubTest {
 
         button.performClick()
         ui.waitForIdle()
-        ui.onNode(hasText("Account") and isSelectable()).assertIsSelected()
+        ui.onNode(hasText("Server URL") and hasSetTextAction()).assertIsDisplayed()
+        ui.onNode(hasText("Tutor") and isSelectable()).assertIsNotSelected()
     }
 }
